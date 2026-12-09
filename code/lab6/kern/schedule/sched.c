@@ -52,8 +52,12 @@ void sched_init(void)
 {
     list_init(&timer_list);
 
+    //lab6 function3 2411061: 完成 Stride 后默认接入 stride_sched_class；
+    //如需复现 B 的 RR/Challenge 1 证据，可用 -DLAB6_RR 选择 RR。
+    sched_class = &stride_sched_class;
+#if defined(LAB6_RR)
     sched_class = &default_sched_class;
-#if defined(LAB6_FIFO)
+#elif defined(LAB6_FIFO)
     sched_class = &fifo_sched_class;
 #elif defined(LAB6_SJF)
     sched_class = &sjf_sched_class;

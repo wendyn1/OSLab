@@ -32,7 +32,7 @@ for policy in FIFO SJF GROWING; do
     test "$qemu_status" = 0 || test "$qemu_status" = 124
     grep -F 'init check memory pass.' "$evidence/$policy-qemu.log"
 done
-# Leave the default RR build ready for the group.
+# Leave the final default build (Stride after member C integration) ready for the group.
 make clean > "$evidence/default-build.log" 2>&1
 make -j2 >> "$evidence/default-build.log" 2>&1
 echo 'member B verification complete'

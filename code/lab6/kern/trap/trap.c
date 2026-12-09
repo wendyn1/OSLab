@@ -102,9 +102,10 @@ void interrupt_handler(struct trapframe *tf) {
     uintptr_t irq = tf->cause & (~(uintptr_t)0 >> 1);
     if (irq == IRQ_S_TIMER) {
         clock_set_next_event();
-        if (++ticks % TICK_NUM == 0) {
-            print_ticks();
-        }
+        ++ticks;
+        // 2411061：lab6 的 priority 程序需要运行约 2s（约 200 个 tick），
+        // 不能沿用 lab3 的 print_ticks()：它在 DEBUG_GRADE 下第 100 个
+        // tick 就 panic，会让 make grade 在用户进程退出前提前结束。
         if (current != NULL) {
             sched_class_proc_tick(current);
         }

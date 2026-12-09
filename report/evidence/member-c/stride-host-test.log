@@ -1,0 +1,29 @@
+Stride host-side deterministic replay (not QEMU)
+================================================
+
+Purpose: compile the real code/lab6/kern/schedule/default_sched_stride.c with
+the repository skew-heap logic on the host, then run 100000 dispatch steps for
+five processes with priorities 1..5. This validates the proportional-share
+logic, the 32-bit wrap-around comparison, priority 0 handling and the tick
+boundary without requiring a RISC-V toolchain.
+
+Actual output:
+
+priority  counts   share/priority
+   1        6667      100.00%
+   2       13333      99.99%
+   3       20000      100.00%
+   4       26667      100.00%
+   5       33333      99.99%
+wrap-around comparison PASS
+stride logic PASS
+
+Expected QEMU validation (member C must run and screenshot):
+  cd code/lab6
+  make clean && make -j2
+  timeout 30 qemu-system-riscv64 -machine virt -nographic -bios default \
+      -kernel bin/ucore.img | tee ../../report/evidence/member-c/stride-priority.log
+Look for:
+  sched class: stride_scheduler
+  sched result: 1 1 2 2 3
+  init check memory pass.
