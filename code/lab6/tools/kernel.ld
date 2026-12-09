@@ -12,6 +12,7 @@ SECTIONS
     . = BASE_ADDRESS;
 
     .text : {
+        KEEP(*(.text.kern_entry))
         *(.text.kern_entry .text .stub .text.* .gnu.linkonce.t.*)
     }
 

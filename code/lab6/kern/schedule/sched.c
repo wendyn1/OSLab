@@ -53,12 +53,24 @@ void sched_init(void)
     list_init(&timer_list);
 
     sched_class = &default_sched_class;
+#if defined(LAB6_FIFO)
+    sched_class = &fifo_sched_class;
+#elif defined(LAB6_SJF)
+    sched_class = &sjf_sched_class;
+#elif defined(LAB6_GROWING)
+    sched_class = &growing_sched_class;
+#endif
 
     rq = &__rq;
     rq->max_time_slice = MAX_TIME_SLICE;
     sched_class->init(rq);
 
     cprintf("sched class: %s\n", sched_class->name);
+#ifdef LAB6_B_TEST
+    extern void lab6_b_selftest(void);
+    lab6_b_selftest();
+#endif
+
 }
 
 void wakeup_proc(struct proc_struct *proc)

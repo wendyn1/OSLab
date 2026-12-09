@@ -1,0 +1,15 @@
+PASS: 12 policy/workload results, per-job metric identities and mixed-workload hand calculations
+| Workload | Policy | Avg waiting | Avg response | Avg turnaround | Dispatches |
+| --- | --- | ---: | ---: | ---: | ---: |
+| mixed | RR_scheduler | 5.33 | 2.00 | 10.00 | 7 |
+| arrivals | RR_scheduler | 4.50 | 2.00 | 9.25 | 10 |
+| cpu-heavy | RR_scheduler | 38.00 | 2.00 | 58.00 | 30 |
+| mixed | FIFO_scheduler | 6.67 | 6.67 | 11.33 | 3 |
+| arrivals | FIFO_scheduler | 8.50 | 8.50 | 13.25 | 4 |
+| cpu-heavy | FIFO_scheduler | 20.00 | 20.00 | 40.00 | 3 |
+| mixed | SJF_scheduler | 2.67 | 2.67 | 7.33 | 3 |
+| arrivals | SJF_scheduler | 7.50 | 7.50 | 12.25 | 4 |
+| cpu-heavy | SJF_scheduler | 20.00 | 20.00 | 40.00 | 3 |
+| mixed | Growing_scheduler | 6.00 | 2.00 | 10.67 | 6 |
+| arrivals | Growing_scheduler | 5.50 | 2.50 | 10.25 | 7 |
+| cpu-heavy | Growing_scheduler | 34.00 | 2.00 | 54.00 | 12 |

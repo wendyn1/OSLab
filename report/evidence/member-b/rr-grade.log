@@ -1,0 +1,71 @@
+lab6 injection complete
+priority:                gmake build-priority  ...
++ cc kern/init/entry.S
++ cc kern/init/init.c
++ cc kern/libs/readline.c
++ cc kern/libs/stdio.c
++ cc kern/debug/kmonitor.c
++ cc kern/debug/panic.c
++ cc kern/driver/clock.c
++ cc kern/driver/console.c
++ cc kern/debug/kdebug.c
++ cc kern/driver/dtb.c
++ cc kern/driver/picirq.c
++ cc kern/trap/trap.c
++ cc kern/trap/trapentry.S
++ cc kern/mm/default_pmm.c
++ cc kern/driver/intr.c
++ cc kern/mm/kmalloc.c
++ cc kern/mm/pmm.c
++ cc kern/mm/vmm.c
++ cc kern/process/entry.S
++ cc kern/process/proc.c
++ cc kern/process/switch.S
++ cc kern/schedule/default_sched.c
++ cc kern/schedule/basic_sched_test.c
++ cc libs/rand.c
++ cc kern/schedule/basic_sched.c
++ cc libs/hash.c
++ cc kern/schedule/sched.c
++ cc kern/schedule/default_sched_stride.c
++ cc kern/test/test_lab6.c
++ cc kern/syscall/syscall.c
++ cc libs/printfmt.c
++ cc libs/string.c
++ cc user/libs/initcode.S
++ cc user/libs/panic.c
++ cc user/badarg.c
++ cc user/libs/stdio.c
++ cc user/libs/syscall.c
++ cc user/libs/ulib.c
++ cc user/libs/umain.c
++ cc user/badsegment.c
++ cc user/divzero.c
++ cc user/exit.c
++ cc user/faultread.c
++ cc user/faultreadkernel.c
++ cc user/forktest.c
++ cc user/forktree.c
++ cc user/hello.c
++ cc user/pgdir.c
++ cc user/matrix.c
++ cc user/softint.c
++ cc user/priority.c
++ cc user/spin.c
++ cc user/waitkill.c
++ cc user/testbss.c
++ cc user/yield.c
+user/testbss.c: In function 'main':
+user/testbss.c:29:13: warning: array subscript 1049600 is above array bounds of 'uint32_t[1048576]' {aka 'unsigned int[1048576]'} [-Warray-bounds=]
+   29 |     bigarray[ARRAYSIZE + 1024] = 0;
+      |     ~~~~~~~~^~~~~~~~~~~~~~~~~~
+user/testbss.c:6:10: note: while referencing 'bigarray'
+    6 | uint32_t bigarray[ARRAYSIZE];
+      |          ^~~~~~~~
++ ld bin/kernel
+riscv64-unknown-elf-ld: obj/kern/test/test_lab6.o: in function `test_lab6_rr_scheduler':
+/tmp/lab6_grade/kern/test/test_lab6.c:52:(.text.test_lab6_stride_scheduler+0x8): undefined reference to `stride_sched_class'
+gmake[2]: *** [Makefile:174: bin/kernel] Error 1
+gmake[1]: *** [Makefile:254: build-priority] Error 2
+gmake build-priority failed
+make: *** [Makefile:272: grade] Error 1

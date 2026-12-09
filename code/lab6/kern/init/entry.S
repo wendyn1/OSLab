@@ -1,7 +1,7 @@
 #include <mmu.h>
 #include <memlayout.h>
 
-    .section .text,"ax",%progbits
+    .section .text.kern_entry,"ax",%progbits
     .globl kern_entry
 kern_entry:
     # a0: hartid
@@ -58,7 +58,11 @@ bootstacktop:
 boot_page_table_sv39:
     # 0xffffffff_c0000000 map to 0x80000000 (1G)
     # 前 511 个页表项均设置为 0 ，因此 V=0 ，意味着是空的(unmapped)
-    .zero 8 * 511
+    # OpenSBI starts at physical 0x80200000: keep the next instructions mapped
+    # while satp is enabled, before the explicit jump to the high kernel VA.
+    .zero 8 * 2
+    .quad (0x80000 << 10) | 0xcf
+    .zero 8 * 508
     # 设置最后一个页表项，PPN=0x80000，标志位 VRWXAD 均为 1
     .quad (0x80000 << 10) | 0xcf # VRWXAD
 

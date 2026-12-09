@@ -62,6 +62,8 @@ struct proc_struct
     struct run_queue *rq;                   // running queue contains Process
     list_entry_t run_link;                  // the entry linked in run queue
     int time_slice;                         // time slice for occupying the CPU
+    unsigned int lab6_burst_estimate;       // Challenge 1: declared CPU-burst estimate (ticks), 0 = unknown
+    unsigned int lab6_quantum;              // Challenge 1: current growing quantum (ticks)
     skew_heap_entry_t lab6_run_pool;        // For lab6 only: the entry in the run pool
     uint32_t lab6_stride;                   // For lab6 only: the current stride of the process
     uint32_t lab6_priority;                 // For lab6 only: the priority of process, set by lab6_set_priority(uint32_t)
