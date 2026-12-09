@@ -202,7 +202,24 @@ out:
     return ret;
 }
 
-//lab5  请补充你在lab5中的代码
+//lab5 function3 2411061
+// Lab06 uses the ordinary Lab05 fork baseline.
+int dup_mmap(struct mm_struct *to, struct mm_struct *from)
+{
+    assert(to != NULL && from != NULL && to != from);
+    list_entry_t *head = &from->mmap_list, *le = head;
+    while ((le = list_next(le)) != head) {
+        struct vma_struct *src = le2vma(le, list_link);
+        struct vma_struct *dst = vma_create(src->vm_start, src->vm_end, src->vm_flags);
+        if (dst == NULL) return -E_NO_MEM;
+        insert_vma_struct(to, dst); // 先登记 VMA，让调用者能清理部分复制的映射。
+        int ret = copy_range(to->pgdir, from->pgdir, src->vm_start, src->vm_end, 0);
+        if (ret != 0) return ret;
+    }
+    return 0;
+}
+
+
 
 void exit_mmap(struct mm_struct *mm)
 {

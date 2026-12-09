@@ -1,88 +1,39 @@
 #include <defs.h>
 #include <unistd.h>
-#include <stdarg.h>
 #include <syscall.h>
 
-#define MAX_ARGS            5
-
-static inline int
-syscall(int64_t num, ...) {
-    va_list ap;
-    va_start(ap, num);
-    uint64_t a[MAX_ARGS];
-    int i, ret;
-    for (i = 0; i < MAX_ARGS; i ++) {
-        a[i] = va_arg(ap, uint64_t);
-    }
-    va_end(ap);
-    asm volatile (
-        "lw a0, %1\n"
-        "lw a1, %2\n"
-        "lw a2, %3\n"
-        "lw a3, %4\n"
-        "lw a4, %5\n"
-        "lw a5, %6\n"
-        "ecall\n"
-        "sw a0, %0"
-        : "=m" (ret)
-        : "m" (num),
-          "m" (a[0]),
-          "m" (a[1]),
-          "m" (a[2]),
-          "m" (a[3]),
-          "m" (a[4])
-        : "memory"
-      );
-    return ret;
+//lab5 function1 2414166
+/*修正用户态调用封装，按课程约定把调用号放进 a0、参数放进 a1 等寄存器，
+再执行 ecall。同时补上 sys_exec 接口。*/
+static inline int syscall(int num, uint64_t arg1, uint64_t arg2,
+                          uint64_t arg3, uint64_t arg4) {
+    register uint64_t a0 asm("a0") = num;
+    register uint64_t a1 asm("a1") = arg1;
+    register uint64_t a2 asm("a2") = arg2;
+    register uint64_t a3 asm("a3") = arg3;
+    register uint64_t a4 asm("a4") = arg4;
+    register uint64_t a5 asm("a5") = 0;
+    asm volatile("ecall" : "+r"(a0)
+                 : "r"(a1), "r"(a2), "r"(a3), "r"(a4), "r"(a5)
+                 : "memory");
+    return (int)a0;
 }
 
-int
-sys_exit(int64_t error_code) {
-    return syscall(SYS_exit, error_code);
+int sys_exit(int64_t code) { return syscall(SYS_exit, code, 0, 0, 0); }
+int sys_fork(void) { return syscall(SYS_fork, 0, 0, 0, 0); }
+int sys_wait(int64_t pid, int *store) {
+    return syscall(SYS_wait, pid, (uintptr_t)store, 0, 0);
 }
+int sys_yield(void) { return syscall(SYS_yield, 0, 0, 0, 0); }
+int sys_kill(int64_t pid) { return syscall(SYS_kill, pid, 0, 0, 0); }
+int sys_getpid(void) { return syscall(SYS_getpid, 0, 0, 0, 0); }
+int sys_putc(int64_t c) { return syscall(SYS_putc, c, 0, 0, 0); }
+int sys_pgdir(void) { return syscall(SYS_pgdir, 0, 0, 0, 0); }
 
-int
-sys_fork(void) {
-    return syscall(SYS_fork);
+int sys_exec(const char *name, size_t len, const void *binary, size_t size) {
+    return syscall(SYS_exec, (uintptr_t)name, len, (uintptr_t)binary, size);
 }
-
-int
-sys_wait(int64_t pid, int *store) {
-    return syscall(SYS_wait, pid, store);
-}
-
-int
-sys_yield(void) {
-    return syscall(SYS_yield);
-}
-
-int
-sys_kill(int64_t pid) {
-    return syscall(SYS_kill, pid);
-}
-
-int
-sys_getpid(void) {
-    return syscall(SYS_getpid);
-}
-
-int
-sys_putc(int64_t c) {
-    return syscall(SYS_putc, c);
-}
-
-int
-sys_pgdir(void) {
-    return syscall(SYS_pgdir);
-}
-
-int
-sys_gettime(void) {
-    return syscall(SYS_gettime);
-}
-
-void
-sys_lab6_set_priority(uint64_t priority)
-{
-    syscall(SYS_lab6_set_priority, priority);
+int sys_gettime(void) { return syscall(SYS_gettime, 0, 0, 0, 0); }
+void sys_lab6_set_priority(uint64_t priority) {
+    syscall(SYS_lab6_set_priority, priority, 0, 0, 0);
 }

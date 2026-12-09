@@ -13,9 +13,9 @@
 #include <syscall.h>
 #include <error.h>
 #include <sched.h>
+#include <proc.h>
 #include <sync.h>
 #include <sbi.h>
-#include <proc.h>
 
 #define TICK_NUM 100
 
@@ -50,6 +50,7 @@ bool trap_in_kernel(struct trapframe *tf)
 void print_trapframe(struct trapframe *tf)
 {
     cprintf("trapframe at %p\n", tf);
+    // cprintf("trapframe at 0x%x\n", tf);
     print_regs(&tf->gpr);
     cprintf("  status   0x%08x\n", tf->status);
     cprintf("  epc      0x%08x\n", tf->epc);
@@ -95,12 +96,41 @@ void print_regs(struct pushregs *gpr)
 
 extern struct mm_struct *check_mm_struct;
 
-//lab6 function1-2 YOUR CODE update interrupt_handler
+//lab3 请补充你在lab3中的代码
+//lab6 function1-2 2414166 update interrupt_handler
+void interrupt_handler(struct trapframe *tf) {
+    uintptr_t irq = tf->cause & (~(uintptr_t)0 >> 1);
+    if (irq == IRQ_S_TIMER) {
+        clock_set_next_event();
+        if (++ticks % TICK_NUM == 0) {
+            print_ticks();
+        }
+        if (current != NULL) {
+            sched_class_proc_tick(current);
+        }
+        return;
+    }
+    print_trapframe(tf);
+}
 
-void kernel_execve_ret(struct trapframe *tf, uintptr_t kstacktop);
-
-
-//lab5 请补充你在lab5中的代码
+//lab5 function1 2414166 update exception_handler
+// 2411061：原有评分通过外部接口检查系统调用，需保留可链接的处理函数符号。
+/*补上汇编入口到 C 的调用和 RESTORE_ALL。
+用户陷入时用内核栈保存现场。
+识别到用户 ecall 后，把保存的 epc 加 4，
+避免返回后重复执行同一条 ecall。*/
+void exception_handler(struct trapframe *tf) {
+    if (tf->cause == CAUSE_USER_ECALL && current != NULL && !trap_in_kernel(tf)) {
+        tf->epc += 4;  // ECALL is a 32-bit instruction.
+        syscall();
+        return;
+    }
+    print_trapframe(tf);
+    if (trap_in_kernel(tf) || current == NULL) {
+        panic("unhandled supervisor exception");
+    }
+    do_exit(-E_KILLED);
+}
 
 
 static inline void trap_dispatch(struct trapframe *tf)
@@ -120,7 +150,7 @@ static inline void trap_dispatch(struct trapframe *tf)
 /* *
  * trap - handles or dispatches an exception/interrupt. if and when trap() returns,
  * the code in kern/trap/trapentry.S restores the old CPU state saved in the
- * trapframe and then uses the iret instruction to return from the exception.
+ * trapframe and then uses sret to return from the exception.
  * */
 void trap(struct trapframe *tf)
 {
