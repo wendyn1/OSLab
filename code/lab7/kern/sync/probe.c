@@ -45,11 +45,11 @@ sync_probe_detect_cycle(int start_pid, semaphore_t *sem,
     }
     while (depth < PROBE_MAX_CHAIN) {
         int holder = holder_of(sem);
-        if (holder <= 0 || holder >= max_pid) {
-            return 0;
-        }
         if (holder == start_pid) {
             return 1;
+        }
+        if (holder <= 0 || holder >= max_pid) {
+            return 0;
         }
         for (int i = 0; i < depth; i++) {
             if (visited[i] == sem) {
@@ -165,25 +165,25 @@ sync_probe_self_test(void)
     sem_init(&s3, 1);
     sem_init(&s4, 1);
 
-    /* pid 0 waits s0 (held by 1); pid 1 waits s1 (held by 2);
-     * pid 2 waits s2 (held by 0) -> three-node cycle. */
-    s0.holder_pid = 1;
-    s1.holder_pid = 2;
-    s2.holder_pid = 0;
+    /* pid 1 waits s0 (held by 2); pid 2 waits s1 (held by 3);
+     * pid 3 waits s2 (held by 1) -> three-node cycle. */
+    s0.holder_pid = 2;
+    s1.holder_pid = 3;
+    s2.holder_pid = 1;
     probe_test_waits[0] = NULL;
-    probe_test_waits[1] = &s1;
-    probe_test_waits[2] = &s2;
-    probe_test_waits[3] = NULL;
-    if (!sync_probe_detect_cycle(0, &s0, probe_test_holder,
+    probe_test_waits[1] = NULL;
+    probe_test_waits[2] = &s1;
+    probe_test_waits[3] = &s2;
+    if (!sync_probe_detect_cycle(1, &s0, probe_test_holder,
                                  probe_test_wait, 4)) {
         ok = 0;
     }
 
     /* No cycle when the chain ends at a thread that is not waiting. */
-    s0.holder_pid = 1;
-    probe_test_waits[0] = NULL;
-    probe_test_waits[1] = NULL;
-    if (sync_probe_detect_cycle(0, &s0, probe_test_holder,
+    s0.holder_pid = 2;
+    probe_test_waits[2] = NULL;
+    probe_test_waits[3] = NULL;
+    if (sync_probe_detect_cycle(1, &s0, probe_test_holder,
                                 probe_test_wait, 4)) {
         ok = 0;
     }

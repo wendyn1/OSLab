@@ -543,6 +543,7 @@ Challenge 代码通过 `#ifdef LAB7_CHALLENGE` 接入，不影响默认 `make gr
 | `cond_signal` 只 `up(cv->sem)` 不 `down(next)` | 信号者和被唤醒者同时执行管程代码，`mutex.value` 不变量被破坏 | 缺少 Hoare 语义的“信号者让出管程” | `next_count++` → `up(cv->sem)` → `down(next)` → `next_count--` |
 | `phi_test_condvar` 在 `put` 中只检查一个邻居 | 压力测试偶尔出现相邻同时 `EATING` | 释放叉子后只唤醒了左边或右边 | `phi_put_forks_condvar` 同时调用 `phi_test_condvar(LEFT)` 和 `phi_test_condvar(RIGHT)` |
 | `check_sync` 未被调用 | QEMU 没有任何测试输出 | `init_main` 仍按 Lab6 启动 `user_main` | `init_main` 改为创建 `check_sync_main` 内核线程并 `do_wait` |
+| Challenge 1 自测误报 FAIL | `[Challenge 1] ... FAIL` | 自测用 `pid 0` 作为起点，而检测函数先判断 `holder <= 0`，导致环回到 0 时提前返回 | 先判断 `holder == start_pid`，并把自测改成 1→2→3→1 的正 pid 环 |
 | Challenge 宏未启用时引用新增字段 | 默认构建缺少 `holder_pid`/`wait_sem` | 挑战字段放在 `#ifdef` 内 | 把诊断字段改为无条件字段，只有探测逻辑用 `#ifdef LAB7_CHALLENGE` 控制 |
 | RCU 回调在中断关闭时执行 | 可能长时间关中断 | `rcu_process_callbacks` 先摘链表再执行回调 | 回调在 `local_intr_restore` 之后执行 |
 
