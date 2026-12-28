@@ -1,0 +1,13 @@
+== tools/inject.py on temporary copy ==
+lab7 injection complete
+
+== injected check_sync entry ==
+
+> C:\Users\19684\AppData\Local\Temp\lab7_inject_evidence\kern\sync\check_sync.c:6:#include <test_lab7.h>
+  C:\Users\19684\AppData\Local\Temp\lab7_inject_evidence\kern\sync\check_sync.c:7:
+> C:\Users\19684\AppData\Local\Temp\lab7_inject_evidence\kern\sync\check_sync.c:206:    test_lab7_condvar();
+> C:\Users\19684\AppData\Local\Temp\lab7_inject_evidence\kern\sync\check_sync.c:207:    test_lab7_philosopher(phi_test_condvar, phi_take_forks_condvar, phi_put_
+forks_condvar);
+  C:\Users\19684\AppData\Local\Temp\lab7_inject_evidence\kern\sync\check_sync.c:208:
+
+

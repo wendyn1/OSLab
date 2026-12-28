@@ -1,0 +1,28 @@
+== Lab7 key symbols ==
+
+code\lab7\kern\sync\monitor.c:39:cond_wait(condvar_t *cv)
+code\lab7\kern\sync\monitor.c:52:cond_signal(condvar_t *cv)
+
+
+
+code\lab7\kern\sync\check_sync.c:143:phi_test_condvar(int i)
+code\lab7\kern\sync\check_sync.c:154:phi_take_forks_condvar(int i)
+code\lab7\kern\sync\check_sync.c:170:phi_put_forks_condvar(int i)
+
+
+
+code\lab7\kern\process\proc.c:664:check_sync_main(void *arg)
+code\lab7\kern\process\proc.c:673:    int pid = kernel_thread(check_sync_main, NULL, 0);
+code\lab7\kern\process\proc.c:738:do_sleep(unsigned int time)
+
+
+
+code\lab7\kern\schedule\sched.c:80:schedule(void)
+code\lab7\kern\schedule\sched.c:148:run_timer_list(void) {
+
+
+
+code\lab7\kern\syscall\syscall.c:64:static int sys_sleep(uint64_t arg[]) {
+code\lab7\kern\syscall\syscall.c:81:    [SYS_sleep]             = sys_sleep,
+
+
