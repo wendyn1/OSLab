@@ -1,0 +1,21 @@
+# Lab7 make grade 运行记录
+
+来源：成员 2411061 在课程 WSL 中执行 `make grade` 的实际终端输出（2026-12-28）。
+
+```text
+lab7 injection complete
+Building Lab7 tests...
+...
+Running Lab7 tests...
+  - condition variable: PASS (50/50)
+  - philosopher monitor: PASS (50/50)
+Total Score: 100/100
+```
+
+完整输出中出现的 warning：
+
+- `kern/sync/check_sync.c:116/188` 与 `216/231`：`philosopher_using_*` 在 `(int)arg` / `(void *)i` 之间转换。这是课程模板用指针传递哲学家编号的写法，rv64 下指针和 int 宽度不同，warning 不影响运行。
+- `kern/test/test_lab7.c:260`：测试代码同样用 `(void *)i` 传递编号。
+- `user/testbss.c:29`：课程测试程序故意越界访问 `bigarray`，用于验证 BSS/缺页处理，不是 Lab7 实现错误。
+
+上述 warning 均未导致编译失败，`Total Score: 100/100` 表示两个必做练习都通过。

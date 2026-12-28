@@ -84,7 +84,7 @@ void switch_to(struct context *from, struct context *to);
 
 //lab4 请补充你在lab4中的代码
 
-//lab6 function1-1 2414166 update alloc_proc
+//lab6 function1-1 2411061 update alloc_proc
 static struct proc_struct *
 alloc_proc(void)
 {

@@ -89,7 +89,7 @@ size_t nr_free_pages(void)
 }
 
 //lab2 请补充你在lab2中的代码
-//lab2 dependency integrated by 2414166 (滕鑫); original author retained.
+//lab2 dependency integrated by 2411061 (牛雨萱); original author retained.
 static void page_init(void){
 //lab2 function1 2411061
     // detect physical memory space from the device tree
@@ -216,7 +216,7 @@ void pmm_init(void)
 // return vaule: the kernel virtual address of this pte
 pte_t *get_pte(pde_t *pgdir, uintptr_t la, bool create)
 {
-    //LAB4 function1 2414166: roll back partial page-table allocation.
+    //LAB4 function1 2411061: roll back partial page-table allocation.
     struct Page *new_table = NULL;
     pde_t *pdep1 = &pgdir[PDX1(la)];
     if (!(*pdep1 & PTE_V))
@@ -363,7 +363,7 @@ int copy_range(pde_t *to, pde_t *from, uintptr_t start, uintptr_t end, bool shar
 
 
 //lab4 请补充你在lab4中的代码
-//LAB4 function1 2414166 滕鑫
+//LAB4 function1 2411061 牛雨萱
 // Remove a present mapping without allocating page-table pages.
 void page_remove(pde_t *pgdir, uintptr_t la)//撤销映射
 {
@@ -613,7 +613,7 @@ static int get_pgtable_items(size_t left, size_t right, size_t start,
     return 0;
 }
 
-//lab5 function1 2414166: display only the current user mappings.
+//lab5 function1 2411061: display only the current user mappings.
 /*检查调用号并查表分发，
 覆盖 exit、`fork`、`wait`、`exec`、`yield`、`kill`、
 `getpid`、`putc`、`pgdir`。

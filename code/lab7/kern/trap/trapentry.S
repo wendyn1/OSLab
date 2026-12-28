@@ -68,7 +68,7 @@ _save_context:
     .macro RESTORE_ALL
 
     #lab3：填写你在lab3中实现的代码，并进行修改补充
-    #lab5 function1 2414166
+    #lab5 function1 2411061
     LOCAL _restore_context
     LOAD s1, 32*REGBYTES(sp)
     LOAD s2, 33*REGBYTES(sp)

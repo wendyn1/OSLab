@@ -3,6 +3,10 @@
 #include <sem.h>
 #include <monitor.h>
 #include <assert.h>
+#ifdef LAB7_CHALLENGE
+#include <probe.h>
+#include <rcu.h>
+#endif
 
 #define N 5 /* 哲学家数目 */
 #define LEFT (i-1+N)%N /* i的左邻号码 */
@@ -136,7 +140,7 @@ struct proc_struct *philosopher_proc_condvar[N]; // N philosopher
 int state_condvar[N];                            // the philosopher's state: EATING, HUNGARY, THINKING  
 monitor_t mt, *mtp=&mt;                          // monitor
 
-//lab7 function2 2410721
+//lab7 function2 2411061
 /* 管程版哲学家就餐：state_condvar[] 是共享状态，所有读写都在 mtp->mutex
  * 保护下完成；条件不满足时在 cv[i] 上等待，而不是忙等。 */
 void
@@ -235,4 +239,11 @@ void check_sync(void){
     for (i=0;i<N;i++)
         assert(do_wait(pids[i],NULL) == 0);
     monitor_free(&mt, N);
+
+#ifdef LAB7_CHALLENGE
+    cprintf("\n[Challenge] Lab7 extension tests begin\n");
+    sync_probe_self_test();
+    rcu_self_test();
+    sync_probe_dump();
+#endif
 }

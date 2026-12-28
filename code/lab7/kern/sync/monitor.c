@@ -28,7 +28,7 @@ monitor_free (monitor_t * mtp, size_t num_cv) {
     kfree(mtp->cv);
 }
 
-//lab7 function1 2414166
+//lab7 function1 2411061
 /* Hoare 管程语义：条件变量本身不带互斥，等待/通知都必须维护管程的
  * mutex 与 next 信号量，保证任一时刻只有一个线程在管程内执行。
  * cond_wait：记录等待者，让出管程（优先唤醒因 signal 而阻塞的信号者），

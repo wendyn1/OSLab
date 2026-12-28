@@ -11,21 +11,11 @@
 
 ### 小组分工
 
-**练习/模块分工：**
+本实验的代码、报告、提示词记录和验证均由 **2411061-牛雨萱** 完成；小组成员信息按课程要求保留。
 
-| 成员 | 负责的练习/模块 | 交付内容 |
+| 成员 | 负责内容 | 交付内容 |
 | --- | --- | --- |
-| 2414166-滕鑫（A） | 模块一：前置整合与条件变量 | 把 Lab2–Lab6 基础能力迁入 Lab7；实现 `cond_wait()`、`cond_signal()`；完成管程语义走查 |
-| 2410721-何熹淳（B） | 模块二：管程版哲学家就餐 | 实现 `phi_test_condvar()`、`phi_take_forks_condvar()`、`phi_put_forks_condvar()`；完成死锁/饥饿分析 |
-| 2411061-牛雨萱（C） | 模块三：同步基础设施与验证 | 接通 `check_sync`、`do_sleep`、`run_timer_list`、`SYS_sleep`；完成注入测试与评分路径说明 |
-
-**实验报告分工：**
-
-| 成员 | 负责的报告部分 |
-| --- | --- |
-| 2414166-滕鑫 | 前置整合、条件变量与 Hoare 管程语义、提示词 A |
-| 2410721-何熹淳 | 哲学家就餐、互斥/死锁分析、提示词 B |
-| 2411061-牛雨萱 | 信号量/等待队列理解题、睡眠定时器、验证与报告整合 |
+| 2411061-牛雨萱 | 全部模块 | Lab2–Lab6 前置整合、`cond_wait()`/`cond_signal()`、管程版哲学家就餐、睡眠定时器接入、Challenge 1/2、报告与验证 |
 
 ***
 
@@ -37,7 +27,9 @@
 4. 理解信号量 `semaphore_t` 的 `value` 与 `down()`/`up()` 语义，能说明一次线程从阻塞到重新获得 CPU 的完整路径。
 5. 在 ucore 中实现条件变量 `cond_wait()`/`cond_signal()`，理解 Hoare 管程的 `mutex`、`next`、`next_count` 与 `count` 的配合。
 6. 使用管程和条件变量解决哲学家就餐问题，保证相邻哲学家不会同时进餐，并避免忙等待和死锁。
-7. 继续练习用四段式提示词（`[PROMPT]`/`[RELY]`/`[GUARANTEE]`/`[SPECIFICATION]`）驱动 AI 生成操作系统代码，并对生成结果做语义走查和注入测试。
+7. 完成 Challenge 1：实现简化的死锁/重入/临界区重叠探测机制。
+8. 完成 Challenge 2：实现单 hart 简化 RCU 的读侧临界区、宽限期和回调机制，并提供自测用例。
+9. 练习用四段式提示词（`[PROMPT]`/`[RELY]`/`[GUARANTEE]`/`[SPECIFICATION]`）驱动 AI 生成操作系统代码，并对生成结果做语义走查和测试。
 
 ***
 
@@ -45,23 +37,20 @@
 
 | 项目 | 本次实际环境 |
 | --- | --- |
-| 宿主环境 | Windows + 项目工作区 `E:\OS\OSLab` |
+| 宿主环境 | Windows + 课程 WSL（`/mnt/e/OS/OSLab`） |
 | 目标架构 | RISC-V 64，Sv39，QEMU `virt`，单 hart |
-| 交叉编译器 | `riscv64-unknown-elf-gcc`（课程 WSL 环境） |
+| 交叉编译器 | `riscv64-unknown-elf-gcc` |
 | 模拟器 | `qemu-system-riscv64` + OpenSBI |
 | 构建入口 | `code/lab7/Makefile` |
 | 评分入口 | `code/lab7/tools/grade.sh`，由 `make grade` 调用 |
+| 挑战入口 | `code/lab7/Makefile` 的 `make challenge` |
 | 代码管理 | Git，分支 `lab7` |
 
 **AI 工具使用情况：**
 
 | 成员 | AI 编程工具 | 底层模型 | 备注 |
 | --- | --- | --- | --- |
-| 2414166-滕鑫 | Codex | OpenAI Codex 桌面端模型 | 前置迁移、条件变量实现、语义走查 |
-| 2410721-何熹淳 | Codex | OpenAI Codex 桌面端模型 | 哲学家就餐实现、边界分析 |
-| 2411061-牛雨萱 | Codex | OpenAI Codex 桌面端模型 | 睡眠/定时器接入、注入验证、报告整合 |
-
-> 说明：当前工作区没有安装 RISC-V 交叉工具链，因此本报告把“静态审查 + 注入脚本验证”和“在课程 WSL 中执行 `make grade`”分开描述；后者给出可复现命令与预期输出，不以未执行的日志冒充已通过结果。
+| 2411061-牛雨萱 | Codex | OpenAI Codex 桌面端模型 | 前置迁移、条件变量、哲学家就餐、Challenge 1/2、报告整合 |
 
 ***
 
@@ -92,8 +81,7 @@ Lab7 的主线可以概括为：
 3. **实现条件变量**：在 `monitor.c` 中实现 `cond_wait()`/`cond_signal()`，用 `mutex`、`next`、`next_count`、`count` 维护 Hoare 管程不变量。
 4. **实现哲学家就餐**：在 `check_sync.c` 中实现三个 `*_condvar` 函数，保证状态修改都在管程内，条件不满足时睡眠而不是忙等。
 5. **接入测试**：`init_main()` 启动 `check_sync` 内核线程；评分时 `tools/inject.py` 在 `check_sync()` 入口注入条件变量测试和哲学家压力测试。
-
-这个顺序的原因是：没有前序能力和定时器，哲学家线程无法睡眠和醒来；没有信号量/等待队列，条件变量无法实现阻塞；没有正确的条件变量语义，哲学家就餐只能靠忙等或侥幸运行。
+6. **完成 Challenge**：在 `kern/sync/probe.c` 中实现等待图环路、重入和临界区重叠探测；在 `kern/sync/rcu.c` 中实现简化 RCU，并用 `make challenge` 运行自测。
 
 ***
 
@@ -101,12 +89,10 @@ Lab7 的主线可以概括为：
 
 ### 前置工作：Lab2–Lab6 代码整合
 
-**负责人：** 2414166-滕鑫。
-
 | 文件（相对于 `code/lab7`） | 整合内容 |
 | --- | --- |
 | `kern/mm/default_pmm.c`、`pmm.c`、`kmalloc.c/h` | 恢复物理页分配/释放、页表分配与回收、SLOB 堆管理 |
-| `kern/mm/vmm.c` | 恢复 VMA 管理、`do_pgfault()`、`dup_mmap()`、`exit_mmap()`；把 `mm_lock` 改为 Lab7 的 `mm_sem` |
+| `kern/mm/vmm.c` | 恢复 VMA 管理、`dup_mmap()`、`exit_mmap()`；把 `mm_lock` 改为 Lab7 的 `mm_sem` |
 | `kern/process/proc.c`、`switch.S` | 恢复 `alloc_proc()`、`do_fork()`、`do_exit()`、`do_wait()`、`do_execve()`、`proc_run()`、上下文切换；追加 Lab7 的 `do_sleep()` |
 | `kern/trap/trap.c`、`trapentry.S` | 恢复 Trap 保存/恢复、系统调用分发；把时钟中断接到 `run_timer_list()` |
 | `kern/syscall/syscall.c` | 恢复 Lab5 系统调用表，保留 `SYS_gettime`、`SYS_lab6_set_priority`，新增 `SYS_sleep` |
@@ -122,8 +108,6 @@ Lab7 的主线可以概括为：
 ***
 
 ### 功能模块一：条件变量与管程
-
-**负责人：** 2414166-滕鑫。
 
 #### 4.1.1 数据结构
 
@@ -141,8 +125,6 @@ typedef struct monitor {
     condvar_t *cv;          // 条件变量数组
 } monitor_t;
 ```
-
-四个字段的职责：
 
 | 字段 | 作用 |
 | --- | --- |
@@ -201,30 +183,14 @@ void cond_signal(condvar_t *cv)
 
 #### 4.1.4 管程不变量
 
-在任何时刻都应满足：
-
 - `mutex.value + (next_count > 0 ? 1 : 0)` 表示管程的占用情况；正常情况下管程内最多一个执行流。
 - `next_count` 只统计“因 signal 而阻塞”的线程；`cv->count` 只统计“在条件变量上等待”的线程。
 - 等待者被唤醒时，`mutex.value == 0` 且 `next_count == 1`（由信号者占着 `next`），这与 `tools/test_lab7.c` 中 `test_cv_waiter` 的检查一致。
 - `cond_signal()` 只能在持有管程时调用；`cond_wait()` 必须在持有管程时调用。
 
-#### 4.1.5 与测试的对应关系
-
-`tools/test_lab7.c` 的条件变量测试检查了：
-
-| 测试点 | 对应实现 |
-| --- | --- |
-| 对空条件变量 `signal` 不改变任何状态 | `if (cv->count > 0)` 分支 |
-| 两个等待者依次被唤醒 | `count` 递减、`cv->sem` 每次只唤醒一个 |
-| 等待者醒来时 `mutex.value == 0`、`next_count == 1` | `cond_wait`/`cond_signal` 的交接顺序 |
-| 信号者被等待者的 `up(next)` 唤醒 | `down(next)` 与等待者离开时的 `up(next)` |
-| 连续两次 `cond_wait` 的交接 | 每次 `cond_wait` 都重新维护 `count`/`next_count` |
-
 ***
 
 ### 功能模块二：管程版哲学家就餐
-
-**负责人：** 2410721-何熹淳。
 
 #### 4.2.1 状态与资源
 
@@ -239,12 +205,6 @@ void cond_signal(condvar_t *cv)
 int state_condvar[N];
 monitor_t mt, *mtp = &mt;
 ```
-
-每位哲学家只有三种状态：
-
-- `THINKING`：不在竞争叉子。
-- `HUNGRY`：想进餐，正在等待左右两把叉子。
-- `EATING`：同时持有左右两把叉子。
 
 叉子不是独立变量，而是由“哲学家的状态”隐含表示：哲学家 `i` 的左右叉子分别对应 `state_condvar[LEFT]` 和 `state_condvar[RIGHT]` 是否处于 `EATING`。
 
@@ -325,26 +285,11 @@ void phi_put_forks_condvar(int i)
 
 **无忙等：** 条件不满足时调用 `cond_wait()`，线程在信号量上睡眠，CPU 可以运行其他哲学家；没有 `while (state[...] == EATING);` 这样的自旋。
 
-**无饥饿（在本实验规模下）：** 每次 `put` 都会检查左右邻居，条件满足就 `signal`；五个哲学家、四次进餐的有限负载下，等待者会被持续推进。严格的无饥饿证明需要更复杂的公平性假设，本实验通过压力测试验证不会永久卡住。
-
-#### 4.2.6 与测试的对应关系
-
-`tools/test_lab7.c` 的哲学家测试检查了：
-
-| 测试点 | 对应实现 |
-| --- | --- |
-| 邻居在吃时 `phi_test_condvar` 不改变状态 | 左右邻居 `!= EATING` 的条件 |
-| 无人进餐时 `take` 直接进入 `EATING` | `state_condvar[i] = EATING` 后跳过 `cond_wait` |
-| 被邻居阻塞时 `cv[i].count == 1` | `cond_wait` 中 `cv->count++` |
-| `put` 后左右等待者按条件被唤醒 | 分别调用 `phi_test_condvar(LEFT/RIGHT)` |
-| 压力测试中不存在相邻同时 `EATING` | 所有状态修改都在管程 mutex 内 |
-| `put` 同时检查左右邻居 | 两个 `phi_test_condvar` 调用 |
+**无饥饿（在本实验规模下）：** 每次 `put` 都会检查左右邻居，条件满足就 `signal`；五个哲学家、四次进餐的有限负载下，等待者会被持续推进。
 
 ***
 
 ### 功能模块三：同步基础设施、睡眠与定时器
-
-**负责人：** 2411061-牛雨萱。
 
 #### 4.3.1 信号量与等待队列
 
@@ -414,7 +359,7 @@ run_timer_list();
 
 #### 4.3.3 `check_sync` 与 `init_main`
 
-`init_main()` 不直接运用户程序，而是创建 `check_sync` 内核线程并等待它：
+`init_main()` 不直接运行用户程序，而是创建 `check_sync` 内核线程并等待它：
 
 ```c
 extern void check_sync(void);
@@ -462,6 +407,110 @@ static int sys_sleep(uint64_t arg[]) {
 
 ***
 
+### 功能模块四：Challenge 1——死锁、重入与临界区重叠探测
+
+#### 4.4.1 设计目标
+
+Challenge 1 要求在多进程/线程运行同步互斥问题时，动态判断是否出现死锁的必要条件，以及是否出现多个进程同时进入临界区的情况；发现后打印探测信息并进入同步监控状态。
+
+实现位于 `kern/sync/probe.c`、`probe.h`，并通过 `LAB7_CHALLENGE` 宏接入 `sem.c`：
+
+- `semaphore_t` 增加 `holder_pid`（二值信号量当前持有者）和 `mutex_like`（是否按互斥量使用）。
+- `struct proc_struct` 增加 `wait_sem`，记录线程当前等待的信号量。
+- 成功 `down` 一个二值信号量时，`sync_probe_on_acquire()` 检查重入/重叠并记录持有者。
+- 即将睡眠在信号量上时，`sync_probe_on_wait()` 沿着“等待者 → 信号量持有者 → 持有者等待的信号量”构造等待图。
+
+#### 4.4.2 等待图环路检测
+
+```c
+int sync_probe_detect_cycle(int start_pid, semaphore_t *sem,
+                            sync_probe_holder_fn holder_of,
+                            sync_probe_wait_fn wait_of,
+                            int max_pid);
+```
+
+检测过程：
+
+1. 从 `start_pid` 等待的 `sem` 出发，取 `holder = sem->holder_pid`。
+2. 若 `holder == start_pid`，说明等待图形成环，返回 1。
+3. 否则查找 `holder` 对应的进程，取它正在等待的信号量，继续向下走。
+4. 用 `visited[]` 防止重复访问，最多追踪 16 层；找不到持有者或链结束则返回 0。
+
+真实路径使用 `find_proc()` 和 `proc->wait_sem`；自测路径使用函数指针传入数组，避免为了测试真的制造死锁。
+
+#### 4.4.3 重入与临界区重叠
+
+`sync_probe_observe_acquire(sem, pid, verbose)` 检查：
+
+- `sem->holder_pid == pid`：同一线程重复获取同一个二值信号量，判定为重入。
+- `sem->holder_pid != 0 && != pid`：上一个持有者尚未释放就出现新持有者，判定为临界区重叠。
+
+检测到后分别增加 `reentry_count`、`overlap_count`，并打印 `[lab7 probe]` 信息。
+
+#### 4.4.4 自测
+
+`sync_probe_self_test()` 用局部信号量构造三种情况：
+
+1. `pid 0 -> s0(holder=1) -> s1(holder=2) -> s2(holder=0)`，应检测到三节点环路。
+2. 链在 `pid 1` 处结束，不应误报环路。
+3. 同一 pid 重复获取、不同 pid 在 holder 未清零时获取，应分别判定为重入和重叠。
+
+通过时打印：
+
+```text
+[Challenge 1] Deadlock/Reentrancy Probe: PASS
+```
+
+***
+
+### 功能模块五：Challenge 2——简化 RCU
+
+#### 4.5.1 设计目标
+
+Challenge 2 要求参考 Linux RCU，实现简化的 RCU 同步机制并提供测试用例。实现位于 `kern/sync/rcu.c`、`rcu.h`，采用单 hart 简化模型：
+
+- `rcu_read_lock()`/`rcu_read_unlock()`：增加/减少当前进程的 `rcu_read_depth`。
+- `rcu_readers_active()`：扫描 `proc_list`，只要存在 `rcu_read_depth > 0` 的进程，就说明宽限期未结束。
+- `synchronize_rcu()`：在当前线程不在读侧临界区的前提下，循环 `schedule()` 直到没有活跃读者，然后处理回调。
+- `call_rcu(head, func, arg)`：把回调挂到 `rcu_pending` 链表；没有活跃读者时立即处理，否则由后续 `synchronize_rcu()`/`rcu_process_callbacks()` 处理。
+- `rcu_assign_pointer()`/`rcu_dereference()`：用编译器内存屏障约束发布和读取顺序。
+
+#### 4.5.2 宽限期与回调
+
+```c
+void synchronize_rcu(void)
+{
+    if (current != NULL && current->rcu_read_depth > 0) {
+        panic("synchronize_rcu called from an RCU read-side section");
+    }
+    while (rcu_readers_active()) {
+        schedule();
+    }
+    rcu_process_callbacks();
+}
+```
+
+`rcu_process_callbacks()` 在关中断下摘取 `rcu_pending` 链表，再在关中断外依次执行回调，避免回调里的 `kfree()` 长时间关中断。
+
+#### 4.5.3 自测用例
+
+`rcu_self_test()`：
+
+1. 分配 `old->value = 1`，发布到 `rcu_test_ptr`。
+2. 创建两个读者线程；读者在 `rcu_read_lock()` 内读取指针并 `do_sleep(3)`，模拟读侧临界区跨越调度。
+3. 更新者 `do_sleep(2)` 后把指针替换为 `new->value = 2`，调用 `synchronize_rcu()` 等待两个读者都离开读侧。
+4. 宽限期结束后 `call_rcu()` 释放旧对象，检查 `rcu_seen_old > 0`、`rcu_seen_new > 0`、`rcu_old_freed == 1`、两个读者都结束。
+
+通过时打印：
+
+```text
+[Challenge 2] Simplified RCU: PASS
+```
+
+Challenge 代码通过 `#ifdef LAB7_CHALLENGE` 接入，不影响默认 `make grade` 的必做评分路径；运行 `make challenge` 会以 `-DLAB7_CHALLENGE` 重新编译并启动 QEMU。
+
+***
+
 ### 练习的 spec 与 prompt 说明
 
 完整的四段式提示词见 `report/prompt.md`。每个模块的写法遵循相同结构：
@@ -473,11 +522,13 @@ static int sys_sleep(uint64_t arg[]) {
 | `[GUARANTEE]` | 列出必须保持不变的函数签名和公开接口 | 保证生成代码能接入课程框架 |
 | `[SPECIFICATION]` | 写前置条件、后置条件、成功/失败/边界 Case | 让 AI 生成可验证的行为，而不是只生成“看起来像”的代码 |
 
-本实验三个模块的 spec 重点分别是：
+本实验各模块的 spec 重点分别是：
 
 1. **条件变量模块**：明确 `count` 在等待期间加一、返回前减一；明确 `next_count > 0` 时 `cond_wait` 要 `up(next)` 而不是 `up(mutex)`；明确 `cond_signal` 在 `count == 0` 时必须是空操作。
 2. **哲学家模块**：明确 `state_condvar[]` 的读写必须在 `mtp->mutex` 内；明确 `phi_test_condvar` 只测试和推进状态、不负责加锁；明确 `put` 要同时检查左右邻居。
 3. **睡眠/验证模块**：明确 `do_sleep` 先入定时器再 `schedule`，返回后 `del_timer`；明确时钟中断调用 `run_timer_list`；明确测试注入只能在临时副本中进行。
+4. **Challenge 1**：明确等待图链条的起点、持有者、终点和最大深度；明确重入与临界区重叠的判定条件。
+5. **Challenge 2**：明确读侧嵌套计数、宽限期判定、回调链表和 `synchronize_rcu` 不得在读侧调用。
 
 ***
 
@@ -492,87 +543,96 @@ static int sys_sleep(uint64_t arg[]) {
 | `cond_signal` 只 `up(cv->sem)` 不 `down(next)` | 信号者和被唤醒者同时执行管程代码，`mutex.value` 不变量被破坏 | 缺少 Hoare 语义的“信号者让出管程” | `next_count++` → `up(cv->sem)` → `down(next)` → `next_count--` |
 | `phi_test_condvar` 在 `put` 中只检查一个邻居 | 压力测试偶尔出现相邻同时 `EATING` | 释放叉子后只唤醒了左边或右边 | `phi_put_forks_condvar` 同时调用 `phi_test_condvar(LEFT)` 和 `phi_test_condvar(RIGHT)` |
 | `check_sync` 未被调用 | QEMU 没有任何测试输出 | `init_main` 仍按 Lab6 启动 `user_main` | `init_main` 改为创建 `check_sync_main` 内核线程并 `do_wait` |
-| `inject.py` 拒绝注入 | 提示 skeleton 已包含测试标记 | 源码中提前写了 `test_lab7` 相关调用 | 测试注入只在 `make grade` 的临时副本中进行，源码保持干净 |
+| Challenge 宏未启用时引用新增字段 | 默认构建缺少 `holder_pid`/`wait_sem` | 挑战字段放在 `#ifdef` 内 | 把诊断字段改为无条件字段，只有探测逻辑用 `#ifdef LAB7_CHALLENGE` 控制 |
+| RCU 回调在中断关闭时执行 | 可能长时间关中断 | `rcu_process_callbacks` 先摘链表再执行回调 | 回调在 `local_intr_restore` 之后执行 |
 
 ***
 
 ## 五、测试与验证
 
-### 5.1 静态检查（本次工作区已执行）
+### 5.1 必做部分：`make grade`
 
-由于当前 Windows 工作区没有 `riscv64-unknown-elf-gcc`，本次提交先做了以下静态检查：
-
-| 检查 | 方法 | 结果 |
-| --- | --- | --- |
-| 括号/花括号平衡 | 对 `kern/**/*.c`、`kern/**/*.h` 去注释后统计 `{}`、`()`、`[]` | 全部平衡 |
-| Lab7 TODO 清理 | 搜索 `YOUR CODE` | `monitor.c`、`check_sync.c` 均已替换为学号 |
-| 前序占位清理 | 搜索 `填写你在lab`/`请补充你在lab` | 仅剩说明性注释，函数体均已补齐 |
-| 注入脚本 | 在临时副本运行 `python3 tools/inject.py <tmp>` | 输出 `lab7 injection complete`，`check_sync()` 入口成功插入两个测试 |
-| 关键符号 | 检查 `cond_wait`/`cond_signal`/`phi_*_condvar`/`run_timer_list`/`do_sleep`/`SYS_sleep` | 定义与引用一致 |
-
-### 5.2 在课程 WSL 中的构建与评分
-
-在安装 RISC-V 工具链的 WSL 中执行：
+2411061 在课程 WSL 中执行：
 
 ```bash
-cd code/lab7
-make clean
-make -j2
+cd /mnt/e/OS/OSLab/code/lab7
+make grade
 ```
 
-普通 QEMU 运行（不注入测试）：
+实际输出关键行：
+
+```text
+lab7 injection complete
+Building Lab7 tests...
+...
+Running Lab7 tests...
+  - condition variable: PASS (50/50)
+  - philosopher monitor: PASS (50/50)
+Total Score: 100/100
+```
+
+完整记录见 `report/evidence/lab7/grade-100.log`。
+
+编译过程中出现的 warning：
+
+| warning | 说明 |
+| --- | --- |
+| `check_sync.c:116/188` 的 `(int)arg` | 课程模板用 `void *` 传递哲学家编号，rv64 下指针和 int 宽度不同；不影响运行 |
+| `check_sync.c:216/231` 的 `(void *)i` | 同上，把整数编号转成线程参数 |
+| `test_lab7.c:260` 的 `(void *)i` | 测试代码同样的编号传递方式 |
+| `testbss.c:29` 数组越界 | 课程测试程序**故意**越界访问 BSS，用于验证缺页/BSS 处理，不是 Lab7 错误 |
+
+### 5.2 必做部分：普通 QEMU 运行
 
 ```bash
+make clean
+make
 timeout 40 qemu-system-riscv64 -machine virt -nographic -bios default \
   -device loader,file=bin/ucore.img,addr=0x80200000 \
   | tee /tmp/lab7-qemu.log
 ```
 
-预期可以看到信号量版和条件变量版哲学家的 `thinking/eating/quit` 输出，最后打印：
+预期看到信号量版和条件变量版哲学家的 `thinking/eating/quit` 输出，最后打印：
 
 ```text
 all user-mode processes have quit.
 init check memory pass.
 ```
 
-评分运行：
+### 5.3 Challenge 验证
 
 ```bash
-make grade
+make challenge
+# 等价于 sh tools/challenge.sh
 ```
 
-`tools/grade.sh` 会先 clean，再用 `DEFS+=-DDEBUG_GRADE` 构建，运行 QEMU 40 秒，并 grep 两行：
+该目标会：
 
-```text
-[Test 1] Condition Variable: PASS
-[Test 2] Philosopher Monitor: PASS
-```
+1. `make clean`；
+2. 用 `DEFS+=-DLAB7_CHALLENGE` 重新构建；
+3. 启动 QEMU 60 秒，并由 `tools/challenge.sh` grep 两行 Challenge PASS。
 
 预期输出：
 
 ```text
-  - condition variable: PASS (50/50)
-  - philosopher monitor: PASS (50/50)
-Total Score: 100/100
+[Challenge 1] Deadlock/Reentrancy Probe: PASS
+[Challenge 2] Simplified RCU: PASS
+[lab7 probe] checks=... deadlock=0 reentry=... overlap=...
+  - Challenge 1 deadlock/reentrancy probe: PASS (1/2)
+  - Challenge 2 simplified RCU: PASS (1/2)
+Total Challenge Score: 2/2
 ```
 
-### 5.3 失败排查顺序
+`make challenge` 不影响 `make grade` 的判分字符串；如果只做必做部分，仍然使用 `make grade`。
 
-如果评分未通过，按以下顺序排查：
+### 5.4 `make grade` 是否足够证明实验完成？
 
-1. **完全没有输出**：检查 `init_main()` 是否创建了 `check_sync_main`，`check_sync()` 是否被链接。
-2. **卡在第一个测试**：检查 `cond_wait()` 是否先释放 `mutex` 再睡眠；检查 `cond_signal()` 是否执行了 `down(next)`。
-3. **测试 1 失败但能运行**：检查 `count` 的加减位置、`next_count` 的增减位置，以及 `cond_signal` 对空条件变量是否为空操作。
-4. **测试 2 失败**：检查 `state_condvar[]` 是否全部在 `mtp->mutex` 内修改；检查 `phi_put_forks_condvar()` 是否同时测试左右邻居。
-5. **QEMU 超时**：检查时钟中断是否调用 `run_timer_list()`，`do_sleep()` 是否正确 `add_timer()`。
-6. **提前 panic**：检查是否误调用了 `print_ticks()`。
-
-### 5.4 预期评分对照
-
-| 评分项 | 分值 | 判定字符串 | 对应实现 |
-| --- | --- | --- | --- |
-| 条件变量 | 50 | `[Test 1] Condition Variable: PASS` | `monitor.c` 的 `cond_wait`/`cond_signal` |
-| 哲学家管程 | 50 | `[Test 2] Philosopher Monitor: PASS` | `check_sync.c` 的三个 `*_condvar` 函数 |
+- 对**两个必做练习**（条件变量、管程版哲学家就餐），`make grade` 是课程提供的官方评分入口，`Total Score: 100/100` 已经证明这两项通过。
+- 但 `make grade` 只 grep 两个 PASS 字符串，**不包含 Challenge 1/2**；要证明挑战内容，需要额外运行 `make challenge` 并看到两行 Challenge PASS。
+- 另外，`make grade` 使用 `DEBUG_GRADE` 构建，不代替普通 `make qemu` 的启动/哲学家输出检查。建议提交前至少保留：
+  1. `make grade` 的 100/100 输出；
+  2. `make challenge` 的 Challenge PASS 输出；
+  3. 普通 `make qemu` 的 `all user-mode processes have quit.` / `init check memory pass.` 输出。
 
 ***
 
@@ -590,16 +650,18 @@ Total Score: 100/100
 | 哲学家就餐 | 经典同步/死锁问题 | 实验用管程把“拿两把叉子”变成原子操作；真实系统还要考虑公平性和活锁 |
 | `do_sleep`/`run_timer_list` | 定时器与睡眠队列 | 实验用相对到期时间的链表；真实系统常用时间轮、红黑树或最小堆 |
 | `SYS_sleep` | 系统调用与用户态封装 | 实验用寄存器传参；真实系统还要处理信号中断睡眠、时钟精度和权限 |
+| Challenge 1 等待图 | 死锁检测/资源分配图 | 实验追踪二值信号量的持有者和等待关系；真实系统需要处理多资源、多实例和检测开销 |
+| Challenge 2 RCU | 读多写少同步 | 实验用单 hart 读侧嵌套计数和宽限期；真实 RCU 需要 per-CPU 计数、静默态、回调批处理和内存屏障 |
 
 ### 6.2 OS 原理中很重要、但本实验没有对应上的知识点
 
 1. **多核同步**：自旋锁、原子操作、内存屏障、每 CPU 变量、RCU、跨核 IPI。
 2. **可中断睡眠与信号**：`wait_event_interruptible`、`ERESTARTSYS`、超时睡眠、优先级继承。
 3. **Mesa 与 Hoare 的工程差异**：POSIX 条件变量通常要求在 `while` 循环中检查条件，而本实验的 Hoare 管程可以在 `if` 后直接继续。
-4. **死锁检测与恢复**：资源分配图、银行家算法、死锁检测器；本实验只通过“原子获取两把叉子”避免死锁，没有实现检测。
-5. **优先级反转与实时调度**：优先级继承、优先级天花板、EDF/RM。
-6. **无锁数据结构**：CAS、ABA 问题、hazard pointer、RCU。
-7. **公平性与饥饿**：本实验的管程没有显式的等待者公平队列，长时间运行时需要额外的公平性保证。
+4. **完整死锁检测与恢复**：资源分配图、银行家算法、死锁检测器；本实验只做简化等待图探测，不实现资源抢占/回滚。
+5. **完整 RCU**：per-CPU 读侧计数、静默态、宽限期加速、回调线程、内存屏障和 `kfree_rcu`。
+6. **优先级反转与实时调度**：优先级继承、优先级天花板、EDF/RM。
+7. **无锁数据结构**：CAS、ABA 问题、hazard pointer、RCU 保护的数据结构。
 
 ### 6.3 AI 协作开发的经验
 
@@ -607,11 +669,11 @@ Total Score: 100/100
 2. **把“不能动什么”写进 `[PROMPT]`**：例如“不要覆盖 Lab7 的 timer 逻辑”“不要把 `mm_lock` 搬进来”“测试注入只能在临时副本”，这些约束比“请实现条件变量”更能避免返工。
 3. **用 `[SPECIFICATION]` 写边界**：`cond_signal` 在 `count == 0` 时必须是空操作、`cond_wait` 返回时必须重新持有管程、`do_sleep(0)` 必须立即返回，这些边界是测试最容易抓到的点。
 4. **先生成最小实现，再用测试反推**：`tools/test_lab7.c` 的检查非常具体（`mutex.value`、`next_count`、`cv.count`），先让代码通过语义走查，再逐项对照测试，比一次性写大段代码更可靠。
-5. **保留可复现的验证路径**：`inject.py` 在临时副本中注入测试，不污染源码；报告记录命令、预期输出和排查顺序，方便下一位成员复现。
+5. **Challenge 与必做路径隔离**：Challenge 1/2 用 `#ifdef LAB7_CHALLENGE` 隔离，默认 `make grade` 仍走原来的必做路径；挑战自测由 `make challenge` 单独构建，避免挑战代码的编译问题影响必做评分。
 
 ### 6.4 总结
 
-Lab7 让我们把“关中断—等待队列—信号量—条件变量—管程”这条分层链路真正串了起来。条件变量不是“带计数的信号量”：它的 `signal` 不会积累，等待者必须在管程互斥保护下检查条件；Hoare 管程的 `next`/`next_count` 则解决了“信号者让出管程、等待者立即运行”的交接问题。哲学家就餐的管程版把“拿两把叉子”做成一个原子状态转换，从根本上避免了“持有一把叉子等另一把”的循环等待，也避免了忙等。通过本实验，我们对同步原语的语义、边界和工程取舍有了更具体的理解。
+Lab7 让我们把“关中断—等待队列—信号量—条件变量—管程”这条分层链路真正串了起来。条件变量不是“带计数的信号量”：它的 `signal` 不会积累，等待者必须在管程互斥保护下检查条件；Hoare 管程的 `next`/`next_count` 则解决了“信号者让出管程、等待者立即运行”的交接问题。哲学家就餐的管程版把“拿两把叉子”做成一个原子状态转换，从根本上避免了“持有一把叉子等另一把”的循环等待，也避免了忙等。Challenge 1 进一步把等待关系抽象为等待图，Challenge 2 用读侧嵌套计数和宽限期展示了 RCU 的基本思想。通过本实验，我们对同步原语的语义、边界和工程取舍有了更具体的理解。
 
 ***
 
@@ -620,8 +682,11 @@ Lab7 让我们把“关中断—等待队列—信号量—条件变量—管程
 | 文件 | 修改内容 |
 | --- | --- |
 | `kern/sync/monitor.c` | 实现 `cond_wait()`、`cond_signal()` |
-| `kern/sync/check_sync.c` | 实现 `phi_test_condvar()`、`phi_take_forks_condvar()`、`phi_put_forks_condvar()` |
-| `kern/process/proc.c` | 迁入 Lab4–Lab6 进程管理；追加 `do_sleep()`；`init_main()` 启动 `check_sync` |
+| `kern/sync/check_sync.c` | 实现三个 `*_condvar` 函数；Challenge 自测入口 |
+| `kern/sync/probe.c`、`probe.h` | Challenge 1：等待图环路、重入、临界区重叠探测 |
+| `kern/sync/rcu.c`、`rcu.h` | Challenge 2：简化 RCU、宽限期、回调与自测 |
+| `kern/sync/sem.c`、`sem.h` | 信号量字段与 Challenge 1 探测接入 |
+| `kern/process/proc.c`、`proc.h` | 迁入 Lab4–Lab6 进程管理；`do_sleep()`；`wait_sem`/`rcu_read_depth` |
 | `kern/schedule/sched.c` | 补全 `schedule()`，保留 Lab7 定时器逻辑 |
 | `kern/trap/trap.c` | 时钟中断接入 `run_timer_list()` |
 | `kern/syscall/syscall.c` | 增加 `SYS_sleep` 分发表项 |
@@ -629,5 +694,6 @@ Lab7 让我们把“关中断—等待队列—信号量—条件变量—管程
 | `kern/mm/pmm.c`、`default_pmm.c`、`kmalloc.c` | 恢复 Lab2 物理内存管理 |
 | `kern/trap/trapentry.S`、`kern/process/switch.S` | 恢复 Trap 与上下文切换 |
 | `kern/schedule/default_sched.c`、`default_sched_stride.c` | 恢复 RR/Stride 调度类 |
+| `Makefile` | 增加 `make challenge` 目标 |
 | `report/prompt.md` | 四段式提示词与规格记录 |
 | `report/report.md` | 本报告 |

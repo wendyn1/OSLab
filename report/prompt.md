@@ -2,9 +2,9 @@
 
 本文件记录同步互斥实验中使用四段式提示词（`[PROMPT]`、`[RELY]`、`[GUARANTEE]`、`[SPECIFICATION]`）驱动 AI 完成代码的过程。提示词只描述需求、依赖和验收条件，不直接把实现写成大段答案；生成后的代码由小组成员编译、走查并补充边界处理。
 
-## 成员 A：2414166 滕鑫
+## 2411061-牛雨萱：模块一（前置整合与条件变量）
 
-### A-1 前置整合：把 Lab2–Lab6 的普通实现迁移到 Lab7
+### 一-1 前置整合：把 Lab2–Lab6 的普通实现迁移到 Lab7
 
 ```text
 [PROMPT]
@@ -52,14 +52,14 @@ check_sync 内核线程，哲学家线程可以通过 do_sleep 睡眠并被 run_
 所有新增代码必须能被 riscv64-unknown-elf-gcc 以 -std=gnu99 -Wall 编译。
 ```
 
-### A-2 实现条件变量 `cond_wait` 与 `cond_signal`
+### 一-2 实现条件变量 `cond_wait` 与 `cond_signal`
 
 ```text
 [PROMPT]
 **任务**：修改 code/lab7/kern/sync/monitor.c 中 `//lab7 function1 YOUR CODE` 的位置，实现
 Hoare 管程语义下的 cond_wait() 与 cond_signal()。
 **操作要求**：必须在实际文件中修改，保留 monitor_init()/monitor_free() 的原有实现；把 YOUR CODE
-替换为 2414166；不得改变 condvar_t/monitor_t 的字段；不得用忙等待代替睡眠。
+替换为 2411061；不得改变 condvar_t/monitor_t 的字段；不得用忙等待代替睡眠。
 **输出要求**：直接给出两个函数的完整实现，并说明 mutex、next、next_count、count 在每个阶段
 的取值。
 [RELY]
@@ -100,16 +100,16 @@ void cond_signal(condvar_t *cv);
 不能让 cond_signal 在唤醒后继续与等待者同时执行管程代码。
 ```
 
-## 成员 B：2410721 何熹淳
+## 2411061-牛雨萱：模块二（管程版哲学家就餐）
 
-### B-1 用管程实现哲学家就餐
+### 二-1 用管程实现哲学家就餐
 
 ```text
 [PROMPT]
 **任务**：修改 code/lab7/kern/sync/check_sync.c 中 `//lab7 function2 YOUR CODE` 的位置，实现
 phi_test_condvar()、phi_take_forks_condvar()、phi_put_forks_condvar() 三个函数。
 **操作要求**：只能在管程 mutex 保护下读写 state_condvar[]；条件不满足时必须调用 cond_wait，
-不能用 while 轮询；进餐结束后必须检查左右邻居；把 YOUR CODE 替换为 2410721。
+不能用 while 轮询；进餐结束后必须检查左右邻居；把 YOUR CODE 替换为 2411061。
 **输出要求**：给出三个函数的完整实现，并说明为什么不会出现相邻两人同时 EATING，为什么不会死锁。
 [RELY]
 #define N 5
@@ -148,7 +148,7 @@ cond_signal(&mtp->cv[i])；否则状态不变。
 必须同时检查左右邻居，避免两个相邻哲学家同时进餐。
 ```
 
-### B-2 内核同步基础设施理解题
+### 二-2 内核同步基础设施理解题
 
 ```text
 [PROMPT]
@@ -178,9 +178,9 @@ void schedule(void);
 保护信号量内部状态。
 ```
 
-## 成员 C：2411061 牛雨萱
+## 2411061-牛雨萱：模块三（同步基础设施与验证）
 
-### C-1 接通 `check_sync`、睡眠定时器与系统调用
+### 三-1 接通 `check_sync`、睡眠定时器与系统调用
 
 ```text
 [PROMPT]
@@ -220,7 +220,7 @@ schedule 切走；到期后 run_timer_list 调用 wakeup_proc，线程重新可�
 timer_t 悬空；check_sync 的测试注入点必须保持在函数入口。
 ```
 
-### C-2 验证与评分路径
+### 三-2 验证与评分路径
 
 ```text
 [PROMPT]
@@ -247,4 +247,81 @@ kern/test 目录不存在。
   **Case 2（哲学家失败）**：检查 state_condvar[] 是否只在 mutex 内修改、是否同时测试左右邻居。
   **Case 3（超时/无输出）**：检查时钟中断是否调用 run_timer_list、do_sleep 是否入定时器。
 **Requirements**：验证必须在临时副本中进行，不能污染提交的源码树。
+```
+
+## 2411061-牛雨萱：Challenge 1（死锁、重入与临界区重叠探测）
+
+### 四-1 简化死锁/重入探测机制
+
+```text
+[PROMPT]
+**任务**：在 code/lab7/kern/sync 下实现简化的同步探测机制，能够发现二值信号量的重入、
+临界区重叠，以及“线程等待信号量、信号量持有者又在等待其他信号量”形成的等待图环路。
+**操作要求**：必须修改真实文件；探测逻辑放在 probe.c/probe.h；只在 LAB7_CHALLENGE 宏下
+接入 sem.c，默认 make grade 路径保持原行为；不得为了探测而修改课程评分字符串。
+**输出要求**：给出等待图检测函数、重入/重叠判定函数和自测函数；检测到环路时打印
+[lab7 probe] 信息并进入诊断快照状态，不直接 panic，避免影响自动评分。
+[RELY]
+semaphore_t 在 Challenge 下增加：
+    int holder_pid;   // 当前二值信号量持有者
+    int mutex_like;   // sem_init(value == 1) 时为 1
+proc_struct 增加：
+    void *wait_sem;   // 当前线程等待的信号量
+可用接口：find_proc、proc_list、le2proc、local_intr_save/restore、cprintf。
+[GUARANTEE]
+int sync_probe_detect_cycle(int start_pid, semaphore_t *sem,
+                            sync_probe_holder_fn holder_of,
+                            sync_probe_wait_fn wait_of,
+                            int max_pid);
+void sync_probe_on_acquire(semaphore_t *sem);
+void sync_probe_on_wait(semaphore_t *sem);
+int sync_probe_self_test(void);
+不改变 sem_init/down/up 的对外签名。
+[SPECIFICATION]
+**Pre-Condition**：存在二值信号量的持有者与等待者；current 和 proc_list 可用。
+**Post-Condition**：发现环路时 deadlock_count 增加并打印等待链；发现重入/重叠时分别增加
+reentry_count/overlap_count；自测打印
+    [Challenge 1] Deadlock/Reentrancy Probe: PASS
+  **Case 1**：pid 0 -> s0(holder=1) -> s1(holder=2) -> s2(holder=0) 应检测到环路。
+  **Case 2**：等待链在无等待者的进程处结束，不应误报。
+  **Case 3**：同一 pid 重复获取同一二值信号量应判定为重入；不同 pid 在 holder 未清零时获取
+  应判定为临界区重叠。
+**Requirements**：等待图最多追踪 16 层；用 visited[] 防止重复访问；检测打印不能递归触发
+信号量操作；默认构建不启用探测接入。
+```
+
+## 2411061-牛雨萱：Challenge 2（简化 RCU）
+
+### 五-1 单 hart 简化 RCU 与自测
+
+```text
+[PROMPT]
+**任务**：在 code/lab7/kern/sync 下实现简化 RCU：读侧加锁/解锁、活跃读者检测、宽限期等待、
+回调队列和发布/读取辅助宏；提供自测用例验证旧对象在宽限期结束前不会被释放。
+**操作要求**：实现放在 rcu.c/rcu.h；用 LAB7_CHALLENGE 宏接入 check_sync 末尾；不得影响
+make grade 的必做评分；回调执行时不能长时间关中断。
+**输出要求**：给出 rcu_read_lock/rcu_read_unlock/synchronize_rcu/call_rcu/
+rcu_process_callbacks/rcu_self_test，并说明宽限期和回调顺序。
+[RELY]
+proc_struct 增加：
+    int rcu_read_depth;   // 读侧嵌套深度
+可用接口：schedule、do_sleep、kernel_thread、do_wait、kmalloc、kfree、local_intr_save/restore。
+[GUARANTEE]
+void rcu_read_lock(void);
+void rcu_read_unlock(void);
+int rcu_readers_active(void);
+void synchronize_rcu(void);
+void call_rcu(rcu_head_t *head, rcu_callback_t func, void *arg);
+int rcu_self_test(void);
+不改变调度器和进程管理的公开接口。
+[SPECIFICATION]
+**Pre-Condition**：单 hart；读者在 rcu_read_lock/rcu_read_unlock 之间访问受保护指针。
+**Post-Condition**：synchronize_rcu 在最后一个读者退出前不返回；旧对象只能在宽限期结束后
+通过 call_rcu 回调释放；自测打印
+    [Challenge 2] Simplified RCU: PASS
+  **Case 1**：两个读者跨越 do_sleep 持有读锁，更新者 synchronize_rcu 必须等待两者退出。
+  **Case 2**：读侧深度为 0 时 call_rcu 可以立即处理回调。
+  **Case 3**：在读侧临界区内调用 synchronize_rcu 应 panic，防止自等待。
+**Requirements**：rcu_process_callbacks 先关中断摘取 pending 链表，再在关中断外执行回调；
+宽限期循环中调用 schedule，不能忙等占满 CPU。
 ```

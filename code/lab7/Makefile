@@ -251,6 +251,10 @@ run-nox-%: build-%
 build-%: touch
 	$(V)$(MAKE) $(MAKEOPTS) "DEFS+=-DTEST=$* -DTESTSTART=$(RUN_PREFIX)$*_out_start -DTESTSIZE=$(RUN_PREFIX)$*_out_size"
 
+.PHONY: challenge
+challenge:
+	$(V)$(SH) tools/challenge.sh
+
 .PHONY: grade touch
 
 GRADE_GDB_IN	:= .gdb.in

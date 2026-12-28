@@ -8,6 +8,8 @@
 typedef struct {
     int value;
     wait_queue_t wait_queue;
+    int holder_pid;          // Challenge 1: binary-semaphore owner
+    int mutex_like;          // Challenge 1: 1 if initialized as a binary mutex
 } semaphore_t;
 
 void sem_init(semaphore_t *sem, int value);

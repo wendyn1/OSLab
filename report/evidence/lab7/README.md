@@ -1,29 +1,46 @@
 # Lab7 验证记录
 
-本目录保存 Lab7 在**当前 Windows 工作区**可以执行的静态/注入检查结果。
+本目录保存 Lab7 的验证记录。
 
 | 文件 | 内容 |
 | --- | --- |
-| `static-balance.log` | 对 `kern/**/*.c`、`kern/**/*.h` 去注释后的括号平衡检查，以及 Lab7 TODO 残留计数 |
+| `grade-100.log` | 2411061 在课程 WSL 中执行 `make grade` 的实际输出，必做部分 100/100 |
+| `static-balance.log` | `kern/**/*.c`、`kern/**/*.h` 去注释后的括号平衡、TODO 残留和 Challenge 符号检查 |
 | `inject-check.log` | 在临时副本运行 `tools/inject.py`，确认测试能注入 `check_sync()` 入口 |
-| `symbol-check.log` | 检查 `cond_wait`、`cond_signal`、`phi_*_condvar`、`schedule`、`run_timer_list`、`do_sleep`、`SYS_sleep` 的定义/注册 |
+| `symbol-check.log` | `cond_wait`、`cond_signal`、`phi_*_condvar`、`schedule`、`run_timer_list`、`do_sleep`、`SYS_sleep` 等符号检查 |
 
-## 尚未在当前工作区执行的部分
-
-当前 Windows 工作区没有 `riscv64-unknown-elf-gcc` 和 `qemu-system-riscv64`，因此没有在这里生成构建日志或 QEMU 截图。请在课程 WSL 中执行：
+## 必做评分
 
 ```bash
-cd code/lab7
-make clean
+cd /mnt/e/OS/OSLab/code/lab7
 make grade
 ```
 
-预期评分输出：
+实际结果：
 
 ```text
   - condition variable: PASS (50/50)
   - philosopher monitor: PASS (50/50)
 Total Score: 100/100
+```
+
+## Challenge 验证
+
+Challenge 1/2 代码位于 `kern/sync/probe.c`、`rcu.c`，通过 `-DLAB7_CHALLENGE` 接入，不影响默认
+`make grade`。运行：
+
+```bash
+make challenge
+# 等价于：
+sh tools/challenge.sh
+```
+
+脚本会 clean、以 `-DLAB7_CHALLENGE` 构建、运行 QEMU 60 秒并 grep 两行 PASS。预期输出：
+
+```text
+  - Challenge 1 deadlock/reentrancy probe: PASS (1/2)
+  - Challenge 2 simplified RCU: PASS (1/2)
+Total Challenge Score: 2/2
 ```
 
 ## 注入检查说明

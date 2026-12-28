@@ -1,5 +1,17 @@
-balanced files: 50 mismatches: 0
+balanced files: 54 mismatches: 0
 
-== lab7 TODO markers ==
+== lab7 TODO markers (expected 0) ==
 0
-YOUR CODE occurrences above (expected 0)
+== challenge symbols ==
+
+code\lab7\kern\sync\probe.c:34:sync_probe_detect_cycle(int start_pid, semaphore_t *sem,
+code\lab7\kern\sync\probe.c:114:    if (sync_probe_detect_cycle(pid, sem, probe_real_holder,
+code\lab7\kern\sync\probe.c:156:sync_probe_self_test(void)
+code\lab7\kern\sync\probe.c:176:    if (!sync_probe_detect_cycle(0, &s0, probe_test_holder,
+code\lab7\kern\sync\probe.c:185:    if (sync_probe_detect_cycle(0, &s0, probe_test_holder,
+code\lab7\kern\sync\rcu.c:84:synchronize_rcu(void)
+code\lab7\kern\sync\rcu.c:87:        panic("synchronize_rcu called from an RCU read-side section");
+code\lab7\kern\sync\rcu.c:140:rcu_self_test(void)
+code\lab7\kern\sync\rcu.c:171:    synchronize_rcu();
+
+

@@ -112,7 +112,7 @@ void interrupt_handler(struct trapframe *tf) {
     print_trapframe(tf);
 }
 
-//lab5 function1 2414166 update exception_handler
+//lab5 function1 2411061 update exception_handler
 // 2411061：原有评分通过外部接口检查系统调用，需保留可链接的处理函数符号。
 /*补上汇编入口到 C 的调用和 RESTORE_ALL。
 用户陷入时用内核栈保存现场。

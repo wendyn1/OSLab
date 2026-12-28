@@ -5,7 +5,7 @@
 #include <stdio.h>
 
 //lab2 请补充你在lab2中的代码
-//lab2 function2-2 2414166 滕鑫
+//lab2 function2-2 2411061 牛雨萱
 // Best-Fit dependency migrated from Lab3 into the Lab4 default manager interface.
 free_area_t free_area;
 

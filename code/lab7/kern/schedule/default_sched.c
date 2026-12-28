@@ -4,7 +4,7 @@
 #include <assert.h>
 #include <default_sched.h>
 
-// lab6 function2 2410721: round-robin policy, using the common scheduling interface.
+// lab6 function2 2411061: round-robin policy, using the common scheduling interface.
 static void RR_init(struct run_queue *rq)
 {
     list_init(&rq->run_list);

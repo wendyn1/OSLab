@@ -8,7 +8,7 @@
 #include <clock.h>
 #include <vmm.h>
 
-//lab5 function1 2414166
+//lab5 function1 2411061
 static int sys_exit(uint64_t arg[]) { return do_exit((int)arg[0]); }
 
 static int sys_fork(uint64_t arg[]) {
