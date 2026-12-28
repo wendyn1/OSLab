@@ -360,7 +360,142 @@ i 已处于 EATING，且调用者不再持有管程。
 
 ---
 
-### 功能模块三：同步基础设施、睡眠与定时器
+### 功能模块三：内核同步基础设施（理解题）
+
+**负责人：** 2411061-牛雨萱
+
+本题不要求修改实验框架代码，重点说明信号量、等待队列、线程唤醒和调度之间的关系。
+
+#### 1. `semaphore_t` 在其中承担什么作用？
+
+`semaphore_t` 把“资源计数”和“等待队列”绑定在一起：
+
+```c
+typedef struct {
+    int value;                 // 可用资源数
+    wait_queue_t wait_queue;   // 等待该资源的线程队列
+} semaphore_t;
+```
+
+- `value > 0` 表示还有可用资源，`down()` 可以直接把 `value--` 后返回；
+- `value == 0` 表示资源已经用完，新的 `down()` 必须让线程睡眠；
+- `wait_queue` 保存因为该信号量资源不足而阻塞的线程；
+- `sem_init(sem, value)` 负责设置初始资源数并初始化等待队列；
+- `try_down(sem)` 是非阻塞版本：`value > 0` 时减一并返回 `true`，否则立即返回 `false`，不会把线程挂入等待队列。
+
+因此，`semaphore_t` 是“资源状态 + 等待者集合”的统一描述。
+
+#### 2. `wait_queue_t` 在其中承担什么作用？
+
+`wait_queue_t` 是等待同一事件的线程队列：
+
+```c
+typedef struct {
+    list_entry_t wait_head;
+} wait_queue_t;
+```
+
+每个等待项 `wait_t` 关联一个 `proc_struct`、唤醒标志和所属等待队列。相关接口的作用：
+
+| 接口 | 作用 |
+| --- | --- |
+| `wait_queue_init(queue)` | 初始化等待队列头，使队列为空 |
+| `wait_current_set(queue, wait)` | 把当前线程的 `wait_t` 挂入队列，并把当前线程置为 `PROC_SLEEPING` |
+| `wait_current_del(queue, wait)` | 线程被唤醒后把自己从队列中删除 |
+| `wakeup_wait(wait, flags)` | 唤醒指定 `wait_t` 关联的线程，把它从等待队列摘下并置为 `PROC_RUNNABLE` |
+| `wakeup_first(queue)` | 唤醒等待队列中的第一个线程 |
+
+`wait_queue_t` 本身不保存资源数量，它只负责“谁在等这个事件”；资源计数由 `semaphore_t.value` 保存。
+
+#### 3. `down()` 为什么可能导致线程阻塞？
+
+`down()` 最终调用 `__down()`。简化后的关键路径是：
+
+```c
+local_intr_save(intr_flag);
+if (sem->value > 0) {
+    sem->value--;
+    local_intr_restore(intr_flag);
+    return 0;
+}
+wait_current_set(&sem->wait_queue, wait, WT_KSEM);
+local_intr_restore(intr_flag);
+schedule();
+local_intr_save(intr_flag);
+wait_current_del(&sem->wait_queue, wait);
+local_intr_restore(intr_flag);
+```
+
+线程 A 执行 `down(&sem)` 时，如果 `sem->value == 0`，说明当前没有可用资源。A 不能继续执行，否则会破坏互斥/资源计数，因此：
+
+1. 构造一个 `wait_t`；
+2. 调用 `wait_current_set()` 把 A 挂到 `sem->wait_queue`；
+3. 把 A 的状态从 `PROC_RUNNING` 改为 `PROC_SLEEPING`；
+4. 调用 `schedule()` 主动让出 CPU。
+
+所以 `down()` 的阻塞不是“循环等待”，而是把当前线程放入等待队列并睡眠。
+
+#### 4. `up()` 为什么可能导致等待线程被唤醒？
+
+`up()` 最终调用 `__up()`：
+
+```c
+local_intr_save(intr_flag);
+wait_t *wait = wait_queue_first(&sem->wait_queue);
+if (wait == NULL) {
+    sem->value++;
+} else {
+    wakeup_wait(wait, WT_KSEM);
+}
+local_intr_restore(intr_flag);
+```
+
+线程 B 执行 `up(&sem)` 时：
+
+- 如果等待队列为空，说明没有线程在等，直接把 `sem->value++`；
+- 如果等待队列不为空，说明有线程因为资源不足而睡眠，此时不需要先 `value++` 再让别人抢，而是直接把资源“转交”给队首等待者：
+  - `wakeup_wait()` 把该等待项从队列中删除；
+  - 把对应线程的状态改为 `PROC_RUNNABLE`；
+  - 把该线程加入就绪队列。
+
+因此 `up()` 可能唤醒等待线程，是因为它发现等待队列非空，并执行了“唤醒队首 + 资源转交”。
+
+#### 5. 被唤醒的线程为什么还需要经过调度才能继续运行？
+
+`wakeup_wait()`/`wakeup_proc()` 只做两件事：
+
+1. 把线程状态从 `PROC_SLEEPING` 改为 `PROC_RUNNABLE`；
+2. 把线程加入就绪队列。
+
+它**不会**立即切换 CPU，也不会直接执行被唤醒线程的代码。真正的运行还需要：
+
+```text
+schedule()
+  -> sched_class_pick_next()
+  -> sched_class_dequeue(next)
+  -> proc_run(next)
+  -> switch_to(&prev->context, &next->context)
+```
+
+只有调度器选中该线程并完成上下文切换后，线程才会从 `down()` 中的 `schedule()` 之后继续执行，然后执行 `wait_current_del()` 并返回。
+
+#### 一次完整的阻塞到恢复过程
+
+| 阶段 | 线程 A | 线程 B | 调度器/等待队列 |
+| --- | --- | --- | --- |
+| 1 | 执行 `down(&sem)`，发现 `value == 0` | — | — |
+| 2 | `wait_current_set()` 把 A 挂入 `sem->wait_queue` | — | A 变为 `PROC_SLEEPING` |
+| 3 | A 调用 `schedule()` 让出 CPU | — | 调度器选择其他线程 |
+| 4 | — | 执行 `up(&sem)` | 发现等待队列非空 |
+| 5 | — | `wakeup_wait()` 唤醒 A | A 变 `PROC_RUNNABLE`，加入就绪队列 |
+| 6 | — | B 继续执行 | 调度器之后选中 A |
+| 7 | A 从 `schedule()` 返回，`wait_current_del()` 删除等待项 | — | `down()` 返回，A 继续执行 |
+
+结论：`semaphore_t` 负责资源计数，`wait_queue_t` 负责组织等待者，`down()` 负责阻塞，`up()` 负责唤醒，`schedule()` 负责真正把 CPU 交给被唤醒线程。五者缺一不可。
+
+---
+
+### 功能模块四：睡眠定时器与 `check_sync` 接入
 
 **负责人：** 2411061-牛雨萱
 
@@ -739,7 +874,39 @@ Total Challenge Score: 2/2
 
 图 4：`make challenge` 两项 Challenge 均 PASS，总分 `Total Challenge Score: 2/2`。
 
+#### Challenge 测试用例在哪里？
+
+| 内容 | 位置 |
+| --- | --- |
+| Challenge 1 测试用例 | `kern/sync/probe.c` 的 `sync_probe_self_test()` |
+| Challenge 2 测试用例 | `kern/sync/rcu.c` 的 `rcu_self_test()` |
+| Challenge 测试入口 | `kern/sync/check_sync.c` 末尾 `#ifdef LAB7_CHALLENGE` 代码块 |
+| Challenge 自动运行脚本 | `tools/challenge.sh`，由 `make challenge` 调用 |
+| Challenge 终端截图 | `report/evidence/lab7/lab7_challenge_2of2.png` |
+| Challenge 原始 QEMU 输出 | 运行后生成 `code/lab7/.challenge.out`，可用 `grep Challenge code/lab7/.challenge.out` 查看 |
+
+`sync_probe_self_test()` 包含三个 Case：
+
+1. `pid 1 -> s0(holder=2) -> s1(holder=3) -> s2(holder=1)`，应检测到等待图环路；
+2. 等待链在无等待者的进程处结束，不应误报；
+3. 同一 pid 重复获取应判定为重入，不同 pid 在 holder 未清零时获取应判定为临界区重叠。
+
+`rcu_self_test()` 的 Case：
+
+1. 两个读者在 `rcu_read_lock()` 内 `do_sleep(3)`，更新者调用 `synchronize_rcu()` 必须等两个读者都退出；
+2. 宽限期结束后 `call_rcu()` 执行回调释放旧对象；
+3. 检查 `rcu_seen_old > 0`、`rcu_seen_new > 0`、`rcu_old_freed == 1`、两个读者都结束。
+
+运行 `make challenge` 后，QEMU 串口原始输出保存在 `code/lab7/.challenge.out`，其中应包含：
+
+```text
+[Challenge 1] Deadlock/Reentrancy Probe: PASS
+[Challenge 2] Simplified RCU: PASS
+```
+
 ### 5.4 普通 QEMU 运行
+
+模板要求提供“编译及运行成功”的输出。`make` 截图只能证明编译成功，如果希望报告完整，建议再执行一次普通 QEMU 运行并截图（不是 `make grade` 的 DEBUG_GRADE 路径）：
 
 ```bash
 make clean
@@ -749,7 +916,7 @@ timeout 40 qemu-system-riscv64 -machine virt -nographic -bios default \
   | tee /tmp/lab7-qemu.log
 ```
 
-预期看到信号量版和条件变量版哲学家的 `thinking/eating/quit` 输出，最后打印：
+`timeout` 到期返回 124 是正常现象，表示 QEMU 已被主动结束。预期看到信号量版和条件变量版哲学家的 `thinking/eating/quit` 输出，最后打印：
 
 ```text
 all user-mode processes have quit.
