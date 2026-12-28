@@ -8,6 +8,9 @@
 | `static-balance.log` | `kern/**/*.c`、`kern/**/*.h` 去注释后的括号平衡、TODO 残留和 Challenge 符号检查 |
 | `inject-check.log` | 在临时副本运行 `tools/inject.py`，确认测试能注入 `check_sync()` 入口 |
 | `symbol-check.log` | `cond_wait`、`cond_signal`、`phi_*_condvar`、`schedule`、`run_timer_list`、`do_sleep`、`SYS_sleep` 等符号检查 |
+| `lab7_grade_clean_start.png` | `make clean` 后重新执行 `make grade` 的构建入口 |
+| `lab7_grade_100.png` | `make grade` 必做部分 100/100 的终端截图 |
+| `lab7_challenge_2of2.png` | `make challenge` 两项 Challenge 均 PASS、总分 2/2 的终端截图 |
 
 ## 必做评分
 

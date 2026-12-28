@@ -11,8 +11,6 @@
 
 ### 小组分工
 
-本实验的代码、报告、提示词记录和验证均由 **2411061-牛雨萱** 完成；小组成员信息按课程要求保留。
-
 | 成员 | 负责内容 | 交付内容 |
 | --- | --- | --- |
 | 2411061-牛雨萱 | 全部模块 | Lab2–Lab6 前置整合、`cond_wait()`/`cond_signal()`、管程版哲学家就餐、睡眠定时器接入、Challenge 1/2、报告与验证 |
@@ -572,6 +570,14 @@ Running Lab7 tests...
 Total Score: 100/100
 ```
 
+![图 1 清理后重新执行 make grade](evidence/lab7/lab7_grade_clean_start.png)
+
+图 1：在 `code/lab7` 中先执行 `make clean`，再执行 `make grade`；评分脚本重新注入测试并开始构建。
+
+![图 2 make grade 100/100](evidence/lab7/lab7_grade_100.png)
+
+图 2：`make grade` 最终输出 `condition variable: PASS (50/50)`、`philosopher monitor: PASS (50/50)` 和 `Total Score: 100/100`。
+
 完整记录见 `report/evidence/lab7/grade-100.log`。
 
 编译过程中出现的 warning：
@@ -623,6 +629,10 @@ make challenge
   - Challenge 2 simplified RCU: PASS (1/2)
 Total Challenge Score: 2/2
 ```
+
+![图 3 make challenge 2/2](evidence/lab7/lab7_challenge_2of2.png)
+
+图 3：`make challenge` 最终输出 Challenge 1 的 `deadlock/reentrancy probe: PASS`、Challenge 2 的 `simplified RCU: PASS`，总分 `Total Challenge Score: 2/2`。
 
 `make challenge` 不影响 `make grade` 的判分字符串；如果只做必做部分，仍然使用 `make grade`。
 
