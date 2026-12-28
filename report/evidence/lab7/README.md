@@ -13,6 +13,8 @@
 | `lab7_grade_clean_start.png` | `make clean` 后重新执行 `make grade` 的构建入口 |
 | `lab7_grade_100.png` | `make grade` 必做部分 100/100 的终端截图 |
 | `lab7_challenge_2of2.png` | `make challenge` 两项 Challenge 均 PASS、总分 2/2 的终端截图 |
+| `lab7_qemu_run.png` | 普通 `make qemu` 运行结束截图，显示两版哲学家退出和 `init check memory pass.` |
+| `qemu-run.log` | 普通 `make qemu` 的完整串口日志 |
 
 ## 必做评分
 

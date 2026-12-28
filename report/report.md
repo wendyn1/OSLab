@@ -906,7 +906,7 @@ Total Challenge Score: 2/2
 
 ### 5.4 普通 QEMU 运行
 
-模板要求提供“编译及运行成功”的输出。`make` 截图只能证明编译成功，如果希望报告完整，建议再执行一次普通 QEMU 运行并截图（不是 `make grade` 的 DEBUG_GRADE 路径）：
+模板要求提供“编译及运行成功”的输出。`make` 截图证明编译成功；下面这次普通 QEMU 运行（不是 `make grade` 的 DEBUG_GRADE 路径）证明内核能启动、运行两版哲学家并完成回收：
 
 ```bash
 make clean
@@ -922,6 +922,19 @@ timeout 40 qemu-system-riscv64 -machine virt -nographic -bios default \
 all user-mode processes have quit.
 init check memory pass.
 ```
+
+![普通 QEMU 运行结束](evidence/lab7/lab7_qemu_run.png)
+
+图 5：普通 QEMU 运行中，信号量版和条件变量版哲学家都完成 4 轮进餐并 `quit`，随后输出 `all user-mode processes have quit.` 和 `init check memory pass.`。
+
+最后的：
+
+```text
+kernel panic at kern/process/proc.c:680:
+    init: all user processes have exited
+```
+
+是 `init_main()` 在所有进程回收完成后主动 `panic` 停机，属于实验收尾逻辑，不是运行失败。完整串口日志见 `report/evidence/lab7/qemu-run.log`。
 
 ### 5.5 编译 warning 说明
 

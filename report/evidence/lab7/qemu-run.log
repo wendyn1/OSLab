@@ -1,0 +1,156 @@
+nyx@nyx:/mnt/e/OS/OSLab/code/lab7$ timeout 40 qemu-system-riscv64 -machine virt -nographic -bios default \
+  -device loader,file=bin/ucore.img,addr=0x80200000 \
+  | tee /tmp/lab7-qemu.log
+
+OpenSBI v0.4 (Jul  2 2019 11:53:53)
+   ____                    _____ ____ _____
+  / __ \                  / ____|  _ \_   _|
+ | |  | |_ __   ___ _ __ | (___ | |_) || |
+ | |  | | '_ \ / _ \ '_ \ \___ \|  _ < | |
+ | |__| | |_) |  __/ | | |____) | |_) || |_
+  \____/| .__/ \___|_| |_|_____/|____/_____|
+        | |
+        |_|
+
+Platform Name          : QEMU Virt Machine
+Platform HART Features : RV64ACDFIMSU
+Platform Max HARTs     : 8
+Current Hart           : 0
+Firmware Base          : 0x80000000
+Firmware Size          : 112 KB
+Runtime SBI Version    : 0.1
+
+PMP0: 0x0000000080000000-0x000000008001ffff (A)
+PMP1: 0x0000000000000000-0xffffffffffffffff (A,R,W,X)
+(THU.CST) os is loading ...
+
+Special kernel symbols:
+  entry  0xc020004a (virtual)
+  etext  0xc02061aa (virtual)
+  edata  0xc02da4d8 (virtual)
+  end    0xc02deb50 (virtual)
+Kernel executable memory footprint: 891KB
+DTB Init
+HartID: 0
+DTB Address: 0x82200000
+Physical Memory from DTB:
+  Base: 0x0000000080000000
+  Size: 0x0000000008000000 (128 MB)
+  End:  0x0000000087ffffff
+DTB init completed
+memory management: default_pmm_manager (Best-Fit)
+physical memory map:
+  memory: 0x0000000008000000, [0x0000000080000000, 0x0000000088000000].
+check_alloc_page() succeeded!
+check_pgdir() succeeded!
+check_boot_pgdir() succeeded!
+use SLOB allocator
+kmalloc_init() succeeded!
+check_vma_struct() succeeded!
+check_vmm() succeeded.
+sched class: RR_scheduler
+++ setup timer interrupts
+I am No.0 philosopher_sema
+Iter 1, No.0 philosopher_sema is thinking
+I am No.1 philosopher_sema
+Iter 1, No.1 philosopher_sema is thinking
+I am No.2 philosopher_sema
+Iter 1, No.2 philosopher_sema is thinking
+I am No.3 philosopher_sema
+Iter 1, No.3 philosopher_sema is thinking
+I am No.4 philosopher_sema
+Iter 1, No.4 philosopher_sema is thinking
+Iter 1, No.0 philosopher_sema is eating
+Iter 1, No.2 philosopher_sema is eating
+Iter 2, No.0 philosopher_sema is thinking
+Iter 2, No.2 philosopher_sema is thinking
+Iter 1, No.4 philosopher_sema is eating
+Iter 1, No.1 philosopher_sema is eating
+Iter 2, No.4 philosopher_sema is thinking
+Iter 2, No.1 philosopher_sema is thinking
+Iter 1, No.3 philosopher_sema is eating
+Iter 2, No.0 philosopher_sema is eating
+Iter 2, No.3 philosopher_sema is thinking
+Iter 3, No.0 philosopher_sema is thinking
+Iter 2, No.2 philosopher_sema is eating
+Iter 2, No.4 philosopher_sema is eating
+Iter 3, No.2 philosopher_sema is thinking
+Iter 3, No.4 philosopher_sema is thinking
+Iter 2, No.1 philosopher_sema is eating
+Iter 2, No.3 philosopher_sema is eating
+Iter 3, No.1 philosopher_sema is thinking
+Iter 3, No.3 philosopher_sema is thinking
+Iter 3, No.0 philosopher_sema is eating
+Iter 3, No.2 philosopher_sema is eating
+Iter 4, No.0 philosopher_sema is thinking
+Iter 4, No.2 philosopher_sema is thinking
+Iter 3, No.4 philosopher_sema is eating
+Iter 3, No.1 philosopher_sema is eating
+Iter 4, No.4 philosopher_sema is thinking
+Iter 4, No.1 philosopher_sema is thinking
+Iter 3, No.3 philosopher_sema is eating
+Iter 4, No.0 philosopher_sema is eating
+Iter 4, No.3 philosopher_sema is thinking
+No.0 philosopher_sema quit
+Iter 4, No.2 philosopher_sema is eating
+Iter 4, No.4 philosopher_sema is eating
+No.2 philosopher_sema quit
+No.4 philosopher_sema quit
+Iter 4, No.1 philosopher_sema is eating
+Iter 4, No.3 philosopher_sema is eating
+No.1 philosopher_sema quit
+No.3 philosopher_sema quit
+I am No.0 philosopher_condvar
+Iter 1, No.0 philosopher_condvar is thinking
+I am No.1 philosopher_condvar
+Iter 1, No.1 philosopher_condvar is thinking
+I am No.2 philosopher_condvar
+Iter 1, No.2 philosopher_condvar is thinking
+I am No.3 philosopher_condvar
+Iter 1, No.3 philosopher_condvar is thinking
+I am No.4 philosopher_condvar
+Iter 1, No.4 philosopher_condvar is thinking
+Iter 1, No.0 philosopher_condvar is eating
+Iter 1, No.2 philosopher_condvar is eating
+Iter 1, No.4 philosopher_condvar is eating
+Iter 2, No.0 philosopher_condvar is thinking
+Iter 1, No.1 philosopher_condvar is eating
+Iter 2, No.2 philosopher_condvar is thinking
+Iter 1, No.3 philosopher_condvar is eating
+Iter 2, No.4 philosopher_condvar is thinking
+Iter 2, No.0 philosopher_condvar is eating
+Iter 2, No.1 philosopher_condvar is thinking
+Iter 2, No.2 philosopher_condvar is eating
+Iter 2, No.3 philosopher_condvar is thinking
+Iter 2, No.4 philosopher_condvar is eating
+Iter 3, No.0 philosopher_condvar is thinking
+Iter 2, No.1 philosopher_condvar is eating
+Iter 3, No.2 philosopher_condvar is thinking
+Iter 2, No.3 philosopher_condvar is eating
+Iter 3, No.4 philosopher_condvar is thinking
+Iter 3, No.0 philosopher_condvar is eating
+Iter 3, No.1 philosopher_condvar is thinking
+Iter 3, No.2 philosopher_condvar is eating
+Iter 3, No.3 philosopher_condvar is thinking
+Iter 3, No.4 philosopher_condvar is eating
+Iter 4, No.0 philosopher_condvar is thinking
+Iter 3, No.1 philosopher_condvar is eating
+Iter 4, No.2 philosopher_condvar is thinking
+Iter 3, No.3 philosopher_condvar is eating
+Iter 4, No.4 philosopher_condvar is thinking
+Iter 4, No.0 philosopher_condvar is eating
+Iter 4, No.1 philosopher_condvar is thinking
+Iter 4, No.2 philosopher_condvar is eating
+Iter 4, No.3 philosopher_condvar is thinking
+Iter 4, No.4 philosopher_condvar is eating
+No.0 philosopher_condvar quit
+Iter 4, No.1 philosopher_condvar is eating
+No.2 philosopher_condvar quit
+Iter 4, No.3 philosopher_condvar is eating
+No.4 philosopher_condvar quit
+No.1 philosopher_condvar quit
+No.3 philosopher_condvar quit
+all user-mode processes have quit.
+init check memory pass.
+kernel panic at kern/process/proc.c:680:
+    init: all user processes have exited
