@@ -1,0 +1,9 @@
+lab9 injection complete
+Lab:                     (6.0s)
+check Clock replacement: [Test 1] Clock Page Replacement: PASS (40/40)
+OK
+check VMA mmap: [Test 2] VMA mmap: PASS (30/30)
+OK
+check VMA munmap: [Test 3] VMA munmap: PASS (30/30)
+OK
+Total Score: 100/100
